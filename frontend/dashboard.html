@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GymControl</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{display:flex;background:#f3f4f6}
+  .sidebar{width:230px;background:#15803d;color:white;min-height:100vh;padding:20px}
+  .sidebar h1{font-size:22px;margin-bottom:30px}
+  .sidebar a{display:block;color:white;text-decoration:none;padding:10px;border-radius:8px;margin-bottom:5px}
+  .sidebar a.ativo,.sidebar a:hover{background:#166534}
+  .main{flex:1;padding:20px}
+  .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .topo input{padding:10px;border-radius:20px;border:1px solid #ddd;width:350px}
+  .cards{display:flex;gap:15px;margin-bottom:20px}
+  .card{flex:1;background:white;padding:20px;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+  .card small{color:#666}
+  .card h2{font-size:32px;margin:8px 0}
+  .card span{color:#16a34a;font-weight:bold}
+  .baixo{display:flex;gap:15px}
+  .box{background:white;padding:20px;border-radius:12px;flex:1;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
+  .badge{background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:20px;font-size:12px}
+  .barra{display:flex;align-items:end;gap:12px;height:150px;margin-top:15px}
+  .barra div{flex:1;background:#16a34a;border-radius:8px 8px 0 0;text-align:center;color:white;font-size:12px;padding-top:8px}
+  #vita-box{position:fixed;bottom:90px;right:20px;width:260px;background:white;border-radius:15px;box-shadow:0 0 15px rgba(0,0,0,.2);padding:10px;z-index:999;display:none}
+  #vita-mensagens{height:120px;overflow-y:auto;border:1px solid #eee;padding:8px;margin:10px 0;font-size:13px}
+  #vita-botao{position:fixed;bottom:20px;right:20px;width:60px;height:60px;border-radius:50%;border:none;background:#16a34a;cursor:pointer;z-index:1000;box-shadow:0 0 10px rgba(0,0,0,.3);font-size:24px}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <h1>🏋️ GymControl</h1>
+  <a href="#" class="ativo">📊 Dashboard</a>
+  <a href="#">👥 Alunos</a>
+  <a href="#">💳 Pagamentos</a>
+  <a href="#">📋 Planos</a>
+  <a href="#">📈 Relatórios</a>
+  <a href="#">💬 Mensagens</a>
+  <a href="#">⚙️ Configurações</a>
+</div>
+
+<div class="main">
+  <div class="topo">
+    <div><h2>Dashboard</h2><p style="color:#666">Bem-vindo de volta, Juliano</p></div>
+    <input placeholder="🔍 Pesquisar alunos...">
+  </div>
+
+  <div class="cards">
+    <div class="card"><small>Alunos Ativos</small><h2 id="total-alunos">...</h2><span>▲ 12% este mês</span></div>
+    <div class="card"><small>Pagamentos Atrasados</small><h2 id="total-pendentes">...</h2><span style="color:#dc2626">▼ 8% este mês</span></div>
+    <div class="card"><small>Vencimentos de Hoje</small><h2 id="total-hoje">0</h2><span>3 renovações</span></div>
+  </div>
+
+  <div class="baixo">
+    <div class="box">
+      <h3>Alunos Recentes</h3>
+      <table><thead><tr><th>Aluno</th><th>Plano</th><th>Status</th></tr></thead><tbody id="lista-alunos"></tbody></table>
+    </div>
+    <div class="box">
+      <h3>Receita dos Últimos 6 Meses</h3>
+      <div class="barra">
+        <div style="height:40%">Jul</div><div style="height:60%">Ago</div><div style="height:50%">Set</div><div style="height:75%">Out</div><div style="height:85%">Nov</div><div style="height:100%">Dez</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button id="vita-botao" onclick="abrirVita()">💬</button>
+
+<div id="vita-box">
+  <div style="display:flex;align-items:center;gap:8px">
+    <img src="vita.jpeg" style="width:40px;height:40px;border-radius:50%;object-fit:cover">
+    <div><b style="font-size:14px">Vita</b><br><small style="color:#16a34a;font-size:11px">● Online</small></div>
+  </div>
+  <div id="vita-mensagens"><div><b>Vita:</b> Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!</div></div>
+  <input id="vita-input" placeholder="Pergunte algo..." style="width:68%;padding:7px;font-size:13px">
+  <button onclick="enviarVita()" style="padding:7px;background:#16a34a;color:white;border:none;border-radius:6px;font-size:13px">Enviar</button>
+</div>
+
+<script>
+function abrirVita(){
+  let v = document.getElementById('vita-box');
+  v.style.display = v.style.display == 'none' || v.style.display == '' ? 'block' : 'none';
+}
+
+async function carregar(){
+  let a = await fetch("http://127.0.0.1:8000/alunos").then(r=>r.json());
+  let p = await fetch("http://127.0.0.1:8000/pagamentos").then(r=>r.json());
+  document.getElementById('total-alunos').innerText = a.length;
+  document.getElementById('total-pendentes').innerText = p.filter(x=>x.situacao=="pendente").length;
+  document.getElementById('lista-alunos').innerHTML = a.map(x=>`<tr><td>${x.nome}</td><td>Mensal</td><td><span class="badge">Ativo</span></td></tr>`).join('');
+}
+carregar();
+
+async function enviarVita(){
+  let input=document.getElementById('vita-input');
+  let box=document.getElementById('vita-mensagens');
+  let texto=input.value.trim(); if(!texto) return;
+  box.innerHTML+=`<div><b>Você:</b> ${texto}</div>`; input.value='';
+  let t=texto.toLowerCase(); let resposta="Ainda estou aprendendo! Tenta 'quem está devendo?'";
+  if(t.includes("oi")||t.includes("ola")) resposta="Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!";
+  if(t.includes("devendo")||t.includes("pendente")){
+    let pags=await fetch("http://127.0.0.1:8000/pagamentos").then(r=>r.json());
+    let alunos=await fetch("http://127.0.0.1:8000/alunos").then(r=>r.json());
+    let mapa={}; alunos.forEach(a=>mapa[a.id]=a.nome);
+    let dev=pags.filter(p=>p.situacao=="pendente");
+    resposta=dev.length==0?"Ninguém está devendo! Todo mundo em dia!":`Quem está devendo: ${dev.map(p=>mapa[p.aluno_id]).join(', ')}`;
+  }
+  box.innerHTML+=`<div><b>Vita:</b> ${resposta}</div>`;
+  box.scrollTop=box.scrollHeight;
+}
+</script>
+</body>
+</html>

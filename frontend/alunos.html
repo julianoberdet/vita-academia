@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Vita - Alunos</title>
+  <style>
+    body { font-family: Arial; background: #f0f0f0; padding: 20px; }
+    h1 { color: #1a7a3a; }
+    input { padding: 10px; margin: 5px; border-radius: 8px; border: 1px solid #ccc; width: 250px; }
+    button { background: #1a7a3a; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+    .card { background: white; padding: 15px; margin: 10px 0; border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+  <h1>🟢 Cadastrar Aluno</h1>
+
+  <input id="nome" placeholder="Nome" required>
+  <input id="cpf" placeholder="CPF - ex: 123.456.789-00" required>
+  <input id="email" placeholder="Email">
+  <input id="data_nascimento" type="date" required>
+  <input id="telefone" placeholder="Telefone">
+  <button onclick="cadastrar()">Cadastrar</button>
+
+  <h2>Lista de Alunos</h2>
+  <div id="lista"></div>
+
+<script>
+  async function carregar() {
+    let resposta = await fetch("http://127.0.0.1:8000/alunos");
+    let alunos = await resposta.json();
+    let html = "";
+    for (let a of alunos) {
+      html += `<div class="card"> <b>${a.nome}</b> - ${a.email} - ${a.telefone} </div>`;
+    }
+    document.getElementById("lista").innerHTML = html;
+  }
+
+  async function cadastrar() {
+    let nome = document.getElementById("nome").value;
+    let email = document.getElementById("email").value;
+    let telefone = document.getElementById("telefone").value;
+
+    await fetch("http://127.0.0.1:8000/alunos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+      nome: document.getElementById('nome').value,
+      cpf: document.getElementById('cpf').value,
+      email: document.getElementById('email').value,
+      data_nascimento: document.getElementById('data_nascimento').value,
+      telefone: document.getElementById('telefone').value
+ })
+    });
+
+    alert("Aluno cadastrado!");
+
+    document.getElementById('nome').value = '';
+    document.getElementById('cpf').value = '';
+    document.getElementById('email').value = '';
+    document.getElementById('data_nascimento').value = '';
+    document.getElementById('telefone').value = '';
+
+    carregar();
+  }
+
+  carregar();
+</script>
+
+</body>
+</html>

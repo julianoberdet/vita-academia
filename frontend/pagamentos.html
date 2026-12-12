@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Vita - Pagamentos</title>
+  <style>
+    body { font-family: Arial; background: #f0f0f0; padding: 20px; }
+    h1 { color: #1a7a3a; }
+    input { padding: 10px; margin: 5px; border-radius: 8px; border: 1px solid #ccc; width: 200px; }
+    button { background: #1a7a3a; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
+    .card { background: white; padding: 15px; margin: 10px 0; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .pendente { color: red; font-weight: bold; }
+    .pago { color: green; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h1>🟢 Pagamentos</h1>
+
+  <input id="aluno_id" type="number" placeholder="ID do aluno (ex: 1)">
+  <input id="valor" type="number" placeholder="Valor (ex: 120)">
+  <input id="vencimento" type="date">
+  <button onclick="criarPagamento()">Criar Pagamento</button>
+
+  <h2>Lista</h2>
+  <div id="lista"></div>
+
+<script>
+  function formatar(valor) {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+  function formatarData(data) {
+  let partes = data.split("-");
+  return partes[2] + "/" + partes[1] + "/" + partes[0];
+}
+  async function carregar() {
+    let resposta = await fetch("http://127.0.0.1:8000/pagamentos");
+    let lista = await resposta.json();
+    let html = "";
+    for (let p of lista) {
+      html += `<div class="card">
+  <span>Aluno ID: ${p.aluno_id} - ${formatar(p.valor)} - Vence: ${formatarData(p.data_vencimento)} - <span class="${p.situacao}">${p.situacao}</span></span>
+  ${p.situacao != 'pago' ? `<button onclick="darBaixa(${p.id})">Dar      Baixa</button>` : ''}
+    </div>`;
+    }
+    document.getElementById("lista").innerHTML = html;
+  }
+
+  async function criarPagamento() {
+    let aluno_id = document.getElementById("aluno_id").value;
+    let valor = document.getElementById("valor").value;
+    let vencimento = document.getElementById("vencimento").value;
+
+    await fetch("http://127.0.0.1:8000/pagamentos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ aluno_id: Number(aluno_id), valor: Number(valor), data_vencimento: vencimento, situacao: "pendente" })
+    });
+    alert("Pagamento criado!");
+    carregar();
+  }
+
+  async function darBaixa(id) {
+    await fetch(`http://127.0.0.1:8000/pagamentos/${id}/dar-baixa`, { method: "POST" });
+    alert("Baixa dada!");
+    carregar();
+  }
+
+  carregar();
+</script>
+
+</body>
+</html>

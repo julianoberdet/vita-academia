@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.database import get_db
 from datetime import date
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Vita Academia API")
 
@@ -43,7 +44,7 @@ def criar_pagamento(pagamento: PagamentoCreate, db: Session = Depends(get_db)):
     return {"mensagem":"Pagamento criado com sucesso!"}
 
 
-@app.put("/pagamentos/{pagamento_id}/dar-baixa")
+@app.post("/pagamentos/{pagamento_id}/dar-baixa")
 def dar_baixa_pagamento(pagamento_id: int, db: Session = Depends(get_db)):
     db.execute(
         text("UPDATE pagamentos Set situacao = 'pago',data_pagamento = :hoje WHERE id = :id"),
@@ -51,3 +52,11 @@ def dar_baixa_pagamento(pagamento_id: int, db: Session = Depends(get_db)):
     )
     db.commit()
     return{"mensagem":"Pagamento dado como pago"}
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
