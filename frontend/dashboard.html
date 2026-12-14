@@ -3,16 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <title>GymControl</title>
+<!-- VITA | Dashboard | Banco: vita_db | API: http://127.0.0.1:8000 (app/main.py) -->
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
   body{display:flex;background:#f3f4f6}
+  /* Menu lateral */
   .sidebar{width:230px;background:#15803d;color:white;min-height:100vh;padding:20px}
   .sidebar h1{font-size:22px;margin-bottom:30px}
   .sidebar a{display:block;color:white;text-decoration:none;padding:10px;border-radius:8px;margin-bottom:5px}
   .sidebar a.ativo,.sidebar a:hover{background:#166534}
+  /* Conteúdo */
   .main{flex:1;padding:20px}
   .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
   .topo input{padding:10px;border-radius:20px;border:1px solid #ddd;width:350px}
+  /* Cards — dados vêm de GET /dashboard/resumo */
   .cards{display:flex;gap:15px;margin-bottom:20px}
   .card{flex:1;background:white;padding:20px;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
   .card small{color:#666}
@@ -23,8 +27,11 @@
   table{width:100%;border-collapse:collapse;margin-top:10px}
   th,td{padding:10px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
   .badge{background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:20px;font-size:12px}
+  .badge-cinza{background:#eee;color:#666;padding:4px 10px;border-radius:20px;font-size:12px}
+  /* Gráfico — altura calculada a partir de pagamentos reais */
   .barra{display:flex;align-items:end;gap:12px;height:150px;margin-top:15px}
   .barra div{flex:1;background:#16a34a;border-radius:8px 8px 0 0;text-align:center;color:white;font-size:12px;padding-top:8px}
+  /* Vita */
   #vita-box{position:fixed;bottom:90px;right:20px;width:260px;background:white;border-radius:15px;box-shadow:0 0 15px rgba(0,0,0,.2);padding:10px;z-index:999;display:none}
   #vita-mensagens{height:120px;overflow-y:auto;border:1px solid #eee;padding:8px;margin:10px 0;font-size:13px}
   #vita-botao{position:fixed;bottom:20px;right:20px;width:60px;height:60px;border-radius:50%;border:none;background:#16a34a;cursor:pointer;z-index:1000;box-shadow:0 0 10px rgba(0,0,0,.3);font-size:24px}
@@ -35,36 +42,38 @@
 <div class="sidebar">
   <h1>🏋️ GymControl</h1>
   <a href="#" class="ativo">📊 Dashboard</a>
-  <a href="#">👥 Alunos</a>
-  <a href="#">💳 Pagamentos</a>
-  <a href="#">📋 Planos</a>
-  <a href="#">📈 Relatórios</a>
-  <a href="#">💬 Mensagens</a>
-  <a href="#">⚙️ Configurações</a>
+  <a href="alunos.html">👥 Alunos</a>
+  <a href="pagamentos.html">💳 Pagamentos</a>
+  <a href="planos.html">📋 Planos</a>
+  <a href="relatorios.html">📈 Relatórios</a>
+  <a href="mensagens.html">💬 Mensagens</a>
+  <a href="configuracoes.html">⚙️ Configurações</a>
 </div>
 
 <div class="main">
   <div class="topo">
-    <div><h2>Dashboard</h2><p style="color:#666">Bem-vindo de volta, Juliano</p></div>
+    <div><h2>Dashboard</h2><p style="color:#666">Bem-vindo de volta</p></div>
     <input placeholder="🔍 Pesquisar alunos...">
   </div>
 
+  <!-- Cards preenchidos via API, sem valores fixos -->
   <div class="cards">
-    <div class="card"><small>Alunos Ativos</small><h2 id="total-alunos">...</h2><span>▲ 12% este mês</span></div>
-    <div class="card"><small>Pagamentos Atrasados</small><h2 id="total-pendentes">...</h2><span style="color:#dc2626">▼ 8% este mês</span></div>
-    <div class="card"><small>Vencimentos de Hoje</small><h2 id="total-hoje">0</h2><span>3 renovações</span></div>
+    <div class="card"><small>Alunos Ativos</small><h2 id="total-alunos">...</h2><span id="info-alunos"></span></div>
+    <div class="card"><small>Pagamentos Atrasados</small><h2 id="total-pendentes">...</h2><span id="info-atrasados" style="color:#dc2626"></span></div>
+    <div class="card"><small>Vencimentos de Hoje</small><h2 id="total-hoje">...</h2><span id="info-hoje"></span></div>
   </div>
 
   <div class="baixo">
+    <!-- Alunos Recentes: GET /alunos + GET /planos -->
     <div class="box">
       <h3>Alunos Recentes</h3>
       <table><thead><tr><th>Aluno</th><th>Plano</th><th>Status</th></tr></thead><tbody id="lista-alunos"></tbody></table>
     </div>
+    <!-- Receita: soma de pagamentos com situacao='pago' -->
     <div class="box">
-      <h3>Receita dos Últimos 6 Meses</h3>
-      <div class="barra">
-        <div style="height:40%">Jul</div><div style="height:60%">Ago</div><div style="height:50%">Set</div><div style="height:75%">Out</div><div style="height:85%">Nov</div><div style="height:100%">Dez</div>
-      </div>
+      <h3>Receita - Pagamentos Pagos</h3>
+      <p id="texto-receita" style="font-size:13px;color:#666;margin-top:8px"></p>
+      <div class="barra" id="grafico-receita"></div>
     </div>
   </div>
 </div>
@@ -82,33 +91,91 @@
 </div>
 
 <script>
+const API_BASE = "http://127.0.0.1:8000";
+
+// Mostra / esconde o chat da Vita
 function abrirVita(){
   let v = document.getElementById('vita-box');
   v.style.display = v.style.display == 'none' || v.style.display == '' ? 'block' : 'none';
 }
 
+// Envia a mensagem da Vita com Enter
+document.getElementById('vita-input').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){ enviarVita(); }
+});
+
+// Carrega cards, alunos, planos e receita a partir da API
 async function carregar(){
-  let a = await fetch("http://127.0.0.1:8000/alunos").then(r=>r.json());
-  let p = await fetch("http://127.0.0.1:8000/pagamentos").then(r=>r.json());
-  document.getElementById('total-alunos').innerText = a.length;
-  document.getElementById('total-pendentes').innerText = p.filter(x=>x.situacao=="pendente").length;
-  document.getElementById('lista-alunos').innerHTML = a.map(x=>`<tr><td>${x.nome}</td><td>Mensal</td><td><span class="badge">Ativo</span></td></tr>`).join('');
+  let resumo = await fetch(`${API_BASE}/dashboard/resumo`).then(r=>r.json());
+  let a = await fetch(`${API_BASE}/alunos`).then(r=>r.json());
+  let planos = await fetch(`${API_BASE}/planos`).then(r=>r.json());
+  let pags = await fetch(`${API_BASE}/pagamentos`).then(r=>r.json());
+
+  // Cards
+  document.getElementById('total-alunos').innerText = resumo.alunos_ativos;
+  document.getElementById('total-pendentes').innerText = 'R$ ' + Number(resumo.pagamentos_atrasados).toFixed(2).replace('.', ',');
+  document.getElementById('total-hoje').innerText = resumo.vencimentos_hoje;
+  document.getElementById('info-alunos').innerText = resumo.alunos_ativos + ' alunos cadastrados';
+  document.getElementById('info-atrasados').innerText = resumo.pagamentos_atrasados == 0 ? 'Nenhum atraso' : 'Valor em atraso';
+  document.getElementById('info-hoje').innerText = resumo.vencimentos_hoje == 0 ? 'Nenhum vencimento hoje' : resumo.vencimentos_hoje + ' vencimento(s) hoje';
+
+  // plano_id -> nome do plano. Se plano_id for null, exibe "Sem plano"
+  let mapaPlano = {};
+  planos.forEach(pl => mapaPlano[pl.id] = pl.nome);
+
+  document.getElementById('lista-alunos').innerHTML = a.map(x=>{
+    let nomePlano = x.plano_id ? (mapaPlano[x.plano_id] || 'Plano ' + x.plano_id) : 'Sem plano';
+    let badge = x.plano_id ? '<span class="badge">Ativo</span>' : '<span class="badge-cinza">Sem plano</span>';
+    return `<tr><td>${x.nome}</td><td>${nomePlano}</td><td>${badge}</td></tr>`;
+  }).join('');
+
+  // Receita: apenas situacao='pago' (minúsculo), agrupado por mês de data_pagamento
+  let pagos = pags.filter(p => p.situacao === 'pago');
+  let totalPago = pagos.reduce((s,p)=> s + Number(p.valor), 0);
+  document.getElementById('texto-receita').innerText = pagos.length === 0
+    ? 'Nenhum pagamento recebido ainda.'
+    : 'Total recebido: R$ ' + totalPago.toFixed(2).replace('.', ',') + ' em ' + pagos.length + ' pagamento(s)';
+
+  let porMes = {};
+  pagos.forEach(p=>{
+    let mes = p.data_pagamento ? p.data_pagamento.slice(0,7) : 'sem-data';
+    porMes[mes] = (porMes[mes] || 0) + Number(p.valor);
+  });
+  let meses = Object.keys(porMes).slice(-6);
+  let max = Math.max(...Object.values(porMes), 1);
+  document.getElementById('grafico-receita').innerHTML = meses.length === 0
+    ? '<div style="height:5%;background:#ddd;color:#666">Sem dados</div>'
+    : meses.map(m=>{
+        let h = Math.max(5, Math.round(porMes[m]/max*100));
+        return `<div style="height:${h}%">R$ ${porMes[m].toFixed(0)}<br>${m}</div>`;
+      }).join('');
 }
 carregar();
 
+// Vita: responde com dados reais da API
+// Comandos: "quantos alunos tem?", "quanto já recebeu?", "quem está devendo?"
 async function enviarVita(){
   let input=document.getElementById('vita-input');
   let box=document.getElementById('vita-mensagens');
   let texto=input.value.trim(); if(!texto) return;
   box.innerHTML+=`<div><b>Você:</b> ${texto}</div>`; input.value='';
-  let t=texto.toLowerCase(); let resposta="Ainda estou aprendendo! Tenta 'quem está devendo?'";
+  let t=texto.toLowerCase(); let resposta="Ainda estou aprendendo! Tenta 'quem está devendo?', 'quantos alunos tem?' ou 'quanto já recebeu?'";
   if(t.includes("oi")||t.includes("ola")) resposta="Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!";
+
+  if(t.includes("quantos") && t.includes("aluno")){
+    let resumo = await fetch(`${API_BASE}/dashboard/resumo`).then(r=>r.json());
+    resposta = `Tem ${resumo.alunos_ativos} alunos cadastrados.`;
+  }
+  if(t.includes("quanto") && (t.includes("recebeu") || t.includes("recebido"))){
+    let resumo = await fetch(`${API_BASE}/dashboard/resumo`).then(r=>r.json());
+    resposta = `Já recebeu R$ ${Number(resumo.total_recebido).toFixed(2).replace('.', ',')}.`;
+  }
   if(t.includes("devendo")||t.includes("pendente")){
-    let pags=await fetch("http://127.0.0.1:8000/pagamentos").then(r=>r.json());
-    let alunos=await fetch("http://127.0.0.1:8000/alunos").then(r=>r.json());
+    let pags=await fetch(`${API_BASE}/pagamentos`).then(r=>r.json());
+    let alunos=await fetch(`${API_BASE}/alunos`).then(r=>r.json());
     let mapa={}; alunos.forEach(a=>mapa[a.id]=a.nome);
     let dev=pags.filter(p=>p.situacao=="pendente");
-    resposta=dev.length==0?"Ninguém está devendo! Todo mundo em dia!":`Quem está devendo: ${dev.map(p=>mapa[p.aluno_id]).join(', ')}`;
+    resposta=dev.length==0?"Ninguém está devendo! Todo mundo em dia!":`Quem está devendo: ${dev.map(p=>mapa[p.aluno_id] || ('Aluno ' + p.aluno_id)).join(', ')}`;
   }
   box.innerHTML+=`<div><b>Vita:</b> ${resposta}</div>`;
   box.scrollTop=box.scrollHeight;

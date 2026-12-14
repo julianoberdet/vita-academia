@@ -1,71 +1,182 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <title>Vita - Alunos</title>
-  <style>
-    body { font-family: Arial; background: #f0f0f0; padding: 20px; }
-    h1 { color: #1a7a3a; }
-    input { padding: 10px; margin: 5px; border-radius: 8px; border: 1px solid #ccc; width: 250px; }
-    button { background: #1a7a3a; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
-    .card { background: white; padding: 15px; margin: 10px 0; border-radius: 10px; }
-  </style>
+<meta charset="UTF-8">
+<title>GymControl - Alunos</title>
+
+<!-- VITA | Alunos | Banco: vita_db | API: http://127.0.0.1:8000 -->
+
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{display:flex;background:#f3f4f6}
+  .sidebar{width:230px;background:#15803d;color:white;min-height:100vh;padding:20px}
+  .sidebar h1{font-size:22px;margin-bottom:30px}
+  .sidebar a{display:block;color:white;text-decoration:none;padding:10px;border-radius:8px;margin-bottom:5px}
+  .sidebar a.ativo,.sidebar a:hover{background:#166534}
+  .main{flex:1;padding:20px}
+  .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .topo input{padding:10px;border-radius:20px;border:1px solid #ddd;width:350px}
+  .btn{background:#16a34a;color:white;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
+  .btn-editar{background:#dbeafe;color:#1d4ed8;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+  .btn-cinza{background:#eee;color:#333;border:none;padding:10px 18px;border-radius:8px;cursor:pointer}
+  table{width:100%;background:white;border-collapse:collapse;border-radius:12px;overflow:hidden;box-shadow:0 2px 5px rgba(0,0,0,.05);margin-top:15px}
+  th,td{padding:12px;text-align:left;font-size:13px;border-bottom:1px solid #eee}
+  th{color:#666}
+  .badge{padding:4px 10px;border-radius:20px;font-size:12px}
+  .badge-ativo{background:#dcfce7;color:#15803d}
+  .badge-sem{background:#fee2e2;color:#dc2626}
+  .form{display:none;background:white;padding:20px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .form-grid label{font-size:13px;color:#555}
+  .form-grid input,.form-grid select{width:100%;padding:9px;border:1px solid #ddd;border-radius:8px;margin-top:4px}
+  .form-botoes{margin-top:12px;display:flex;gap:10px}
+</style>
 </head>
 <body>
+<div class="sidebar">
+  <h1>🏋️ GymControl</h1>
+  <a href="dashboard.html">📊 Dashboard</a>
+  <a href="#" class="ativo">👥 Alunos</a>
+  <a href="pagamentos.html">💳 Pagamentos</a>
+  <a href="planos.html">📋 Planos</a>
+  <a href="relatorios.html">📈 Relatórios</a>
+  <a href="mensagens.html">💬 Mensagens</a>
+  <a href="configuracoes.html">⚙️ Configurações</a>
+</div>
+<div class="main">
+  <div class="topo">
+    <div><h2>Alunos</h2><p style="color:#666" id="subtitulo">...</p></div>
+    <input id="pesquisa" placeholder="🔍 Pesquisar aluno..." oninput="filtrar()">
+  </div>
+  <button class="btn" onclick="abrirFormNovo()">+ Cadastrar Novo Aluno</button>
 
-  <h1>🟢 Cadastrar Aluno</h1>
+  <!-- Formulário: serve para CRIAR e para EDITAR -->
+  <div class="form" id="form-aluno">
+    <h3 id="titulo-form">Cadastrar Novo Aluno</h3>
+    <div class="form-grid">
+      <div><label>Nome *</label><input id="f-nome"></div>
+      <div><label>CPF</label><input id="f-cpf"></div>
+      <div><label>Data de Nascimento</label><input id="f-nascimento" type="date"></div>
+      <div><label>E-mail</label><input id="f-email"></div>
+      <div><label>Telefone</label><input id="f-telefone"></div>
+      <div><label>Plano</label><select id="f-plano"><option value="">Sem plano</option></select></div>
+      <div><label>Data de Início</label><input id="f-inicio" type="date"></div>
+      <div><label>Professor (ID)</label><input id="f-professor" type="number" placeholder="Ex: 1"></div>
+      <div><label>Status</label><select id="f-status"><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
+    </div>
+    <div class="form-botoes">
+      <button class="btn" onclick="salvarAluno()">Salvar</button>
+      <button class="btn-cinza" onclick="fecharForm()">Cancelar</button>
+    </div>
+    <p id="msg-form" style="font-size:13px;color:#dc2626;margin-top:8px"></p>
+  </div>
 
-  <input id="nome" placeholder="Nome" required>
-  <input id="cpf" placeholder="CPF - ex: 123.456.789-00" required>
-  <input id="email" placeholder="Email">
-  <input id="data_nascimento" type="date" required>
-  <input id="telefone" placeholder="Telefone">
-  <button onclick="cadastrar()">Cadastrar</button>
-
-  <h2>Lista de Alunos</h2>
-  <div id="lista"></div>
-
+  <table>
+    <thead><tr><th>Aluno</th><th>Telefone</th><th>Plano</th><th>Início</th><th>Status</th><th></th></tr></thead>
+    <tbody id="lista-alunos"></tbody>
+  </table>
+  <p id="vazio" style="font-size:13px;color:#666;margin-top:15px;display:none">Nenhum aluno encontrado.</p>
+</div>
 <script>
-  async function carregar() {
-    let resposta = await fetch("http://127.0.0.1:8000/alunos");
-    let alunos = await resposta.json();
-    let html = "";
-    for (let a of alunos) {
-      html += `<div class="card"> <b>${a.nome}</b> - ${a.email} - ${a.telefone} </div>`;
-    }
-    document.getElementById("lista").innerHTML = html;
-  }
+const API_BASE = "http://127.0.0.1:8000";
+let todosAlunos = [];
+let todosPlanos = [];
+let editandoId = null; // null = criando novo, número = editando esse id
 
-  async function cadastrar() {
-    let nome = document.getElementById("nome").value;
-    let email = document.getElementById("email").value;
-    let telefone = document.getElementById("telefone").value;
+function abrirFormNovo(){
+  editandoId = null;
+  document.getElementById('titulo-form').innerText = 'Cadastrar Novo Aluno';
+  document.getElementById('f-nome').value = '';
+  document.getElementById('f-cpf').value = '';
+  document.getElementById('f-nascimento').value = '';
+  document.getElementById('f-email').value = '';
+  document.getElementById('f-telefone').value = '';
+  document.getElementById('f-plano').value = '';
+  document.getElementById('f-inicio').value = '';
+  document.getElementById('f-professor').value = '';
+  document.getElementById('f-status').value = 'ativo';
+  document.getElementById('form-aluno').style.display = 'block';
+}
+function fecharForm(){ document.getElementById('form-aluno').style.display = 'none'; }
 
-    await fetch("http://127.0.0.1:8000/alunos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-      nome: document.getElementById('nome').value,
-      cpf: document.getElementById('cpf').value,
-      email: document.getElementById('email').value,
-      data_nascimento: document.getElementById('data_nascimento').value,
-      telefone: document.getElementById('telefone').value
- })
-    });
+// BOTÃO EDITAR: preenche o formulário com os dados que já existem
+function editarAluno(id){
+  let a = todosAlunos.find(x => x.id === id);
+  if(!a) return;
+  editandoId = id;
+  document.getElementById('titulo-form').innerText = 'Editar Aluno - ' + a.nome;
+  document.getElementById('f-nome').value = a.nome || '';
+  document.getElementById('f-cpf').value = a.cpf || '';
+  document.getElementById('f-nascimento').value = a.data_nascimento ? a.data_nascimento.split('T')[0] : '';
+  document.getElementById('f-email').value = a.email || '';
+  document.getElementById('f-telefone').value = a.telefone || '';
+  document.getElementById('f-plano').value = a.plano_id || '';
+  document.getElementById('f-inicio').value = a.data_inicio ? a.data_inicio.split('T')[0] : '';
+  document.getElementById('f-professor').value = a.professor_id || '';
+  document.getElementById('f-status').value = a.status || 'ativo';
+  document.getElementById('form-aluno').style.display = 'block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
 
-    alert("Aluno cadastrado!");
+async function carregar(){
+  todosPlanos = await fetch(`${API_BASE}/planos`).then(r=>r.json());
+  // Preenche o select de planos: id = valor, nome = texto
+  document.getElementById('f-plano').innerHTML = '<option value="">Sem plano</option>' +
+    todosPlanos.map(p=>`<option value="${p.id}">${p.nome} - R$ ${Number(p.valor).toFixed(2).replace('.', ',')}</option>`).join('');
 
-    document.getElementById('nome').value = '';
-    document.getElementById('cpf').value = '';
-    document.getElementById('email').value = '';
-    document.getElementById('data_nascimento').value = '';
-    document.getElementById('telefone').value = '';
+  todosAlunos = await fetch(`${API_BASE}/alunos`).then(r=>r.json());
+  document.getElementById('subtitulo').innerText = todosAlunos.length + ' aluno(s) cadastrados';
+  renderizar(todosAlunos);
+}
 
-    carregar();
-  }
+function nomePlano(id){
+  if(!id) return 'Sem plano';
+  let p = todosPlanos.find(x => x.id === id);
+  return p ? p.nome : 'Sem plano';
+}
 
+function renderizar(lista){
+  document.getElementById('vazio').style.display = lista.length === 0 ? 'block' : 'none';
+  document.getElementById('lista-alunos').innerHTML = lista.map(a=>`
+    <tr>
+      <td><b>${a.nome}</b><br><span style="color:#888">${a.cpf || ''}</span></td>
+      <td>${a.telefone || ''}</td>
+      <td>${nomePlano(a.plano_id)}</td>
+      <td>${a.data_inicio ? new Date(a.data_inicio).toLocaleDateString('pt-BR') : '—'}</td>
+      <td><span class="badge ${a.plano_id ? 'badge-ativo' : 'badge-sem'}">${a.status || (a.plano_id ? 'Ativo' : 'Sem plano')}</span></td>
+      <td><button class="btn-editar" onclick="editarAluno(${a.id})">✏️ Editar</button></td>
+    </tr>
+  `).join('');
+}
+
+function filtrar(){
+  let t = document.getElementById('pesquisa').value.toLowerCase();
+  renderizar(todosAlunos.filter(a => (a.nome||'').toLowerCase().includes(t)));
+}
+
+async function salvarAluno(){
+  let dados = {
+    nome: document.getElementById('f-nome').value.trim(),
+    cpf: document.getElementById('f-cpf').value || null,
+    data_nascimento: document.getElementById('f-nascimento').value || null,
+    email: document.getElementById('f-email').value || null,
+    telefone: document.getElementById('f-telefone').value || null,
+    plano_id: document.getElementById('f-plano').value ? Number(document.getElementById('f-plano').value) : null,
+    data_inicio: document.getElementById('f-inicio').value || null,
+    professor_id: document.getElementById('f-professor').value ? Number(document.getElementById('f-professor').value) : null,
+    status: document.getElementById('f-status').value
+  };
+  if(!dados.nome){ document.getElementById('msg-form').innerText = 'Preencha o nome.'; return; }
+
+  // Se editandoId tem número = PUT (editar), se é null = POST (criar novo)
+  let url = editandoId ? `${API_BASE}/alunos/${editandoId}` : `${API_BASE}/alunos`;
+  let metodo = editandoId ? 'PUT' : 'POST';
+  let r = await fetch(url, { method: metodo, headers: {'Content-Type':'application/json'}, body: JSON.stringify(dados) });
+  if(!r.ok){ document.getElementById('msg-form').innerText = 'Erro ao salvar. Tente de novo.'; return; }
+  fecharForm();
   carregar();
+}
+carregar();
 </script>
-
 </body>
 </html>

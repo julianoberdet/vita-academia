@@ -1,73 +1,272 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <title>Vita - Pagamentos</title>
-  <style>
-    body { font-family: Arial; background: #f0f0f0; padding: 20px; }
-    h1 { color: #1a7a3a; }
-    input { padding: 10px; margin: 5px; border-radius: 8px; border: 1px solid #ccc; width: 200px; }
-    button { background: #1a7a3a; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; }
-    .card { background: white; padding: 15px; margin: 10px 0; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .pendente { color: red; font-weight: bold; }
-    .pago { color: green; font-weight: bold; }
-  </style>
+<meta charset="UTF-8">
+<title>GymControl</title>
+<!-- VITA | Pagamentos | Banco: vita_db | API: http://127.0.0.1:8000 (app/main.py) -->
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{display:flex;background:#f3f4f6}
+  /* Menu lateral - COPIADO DO dashboard.html */
+  .sidebar{width:230px;background:#15803d;color:white;min-height:100vh;padding:20px}
+  .sidebar h1{font-size:22px;margin-bottom:30px}
+  .sidebar a{display:block;color:white;text-decoration:none;padding:10px;border-radius:8px;margin-bottom:5px}
+  .sidebar a.ativo,.sidebar a:hover{background:#166534}
+  /* Conteúdo - COPIADO DO dashboard.html */
+  .main{flex:1;padding:20px}
+  .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .topo input{padding:10px;border-radius:20px;border:1px solid #ddd;width:350px}
+  .cards{display:flex;gap:15px;margin-bottom:20px}
+  .card{flex:1;background:white;padding:20px;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+  .card small{color:#666}
+  .card h2{font-size:32px;margin:8px 0}
+  .card span{color:#16a34a;font-weight:bold}
+  .box{background:white;padding:20px;border-radius:12px;flex:1;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
+  .badge{background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:20px;font-size:12px}
+  .badge-pendente{background:#ffedd5;color:#ea580c;padding:4px 10px;border-radius:20px;font-size:12px}
+  /* Botões Pagamentos */
+  .btn-novo{background:#16a34a;color:white;border:none;padding:12px 20px;border-radius:10px;cursor:pointer;font-weight:bold;font-size:14px}
+  .btn-acao{background:#eee;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:13px;margin-right:6px}
+  .btn-acao.verde{background:#dcfce7;color:#15803d}
+  .btn-acao.laranja{background:#ffedd5;color:#ea580c}
+  /* Modal Novo Pagamento */
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);justify-content:center;align-items:center;z-index:999}
+  .modal.open{display:flex}
+  .modal-box{background:#fff;padding:28px;border-radius:16px;width:420px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+  .modal-box h3{font-size:20px;margin-bottom:5px}
+  .modal-box p.sub{font-size:13px;color:#666;margin-bottom:15px}
+  .modal-box label{display:block;margin:14px 0 6px;font-size:14px;font-weight:bold}
+  .modal-box input,.modal-box select{width:100%;padding:11px 12px;border:1px solid #e5e5e5;border-radius:10px;background:#fafafa;font-size:14px;outline:none}
+  .modal-box input:focus,.modal-box select:focus{border-color:#16a34a;background:#fff}
+  .info-plano{font-size:12px;color:#16a34a;margin-top:6px;font-weight:bold}
+  .actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
+  .btn-cancel{background:#f0f0f0;color:#333;border:none;padding:11px 18px;border-radius:10px;cursor:pointer;font-weight:bold}
+  .btn-save{background:#16a34a;color:#fff;border:none;padding:11px 18px;border-radius:10px;cursor:pointer;font-weight:bold}
+  /* Vita - COPIADO DO dashboard.html */
+  #vita-box{position:fixed;bottom:90px;right:20px;width:260px;background:white;border-radius:15px;box-shadow:0 0 15px rgba(0,0,0,.2);padding:10px;z-index:999;display:none}
+  #vita-mensagens{height:120px;overflow-y:auto;border:1px solid #eee;padding:8px;margin:10px 0;font-size:13px}
+  #vita-botao{position:fixed;bottom:20px;right:20px;width:60px;height:60px;border-radius:50%;border:none;background:#16a34a;cursor:pointer;z-index:1000;box-shadow:0 0 10px rgba(0,0,0,.3);font-size:24px}
+</style>
 </head>
 <body>
 
-  <h1>🟢 Pagamentos</h1>
+<div class="sidebar">
+  <h1>🏋️ GymControl</h1>
+  <a href="dashboard.html">📊 Dashboard</a>
+  <a href="alunos.html">👥 Alunos</a>
+  <a href="#" class="ativo">💳 Pagamentos</a>
+  <a href="planos.html">📋 Planos</a>
+  <a href="relatorios.html">📈 Relatórios</a>
+  <a href="mensagens.html">💬 Mensagens</a>
+  <a href="configuracoes.html">⚙️ Configurações</a>
+</div>
 
-  <input id="aluno_id" type="number" placeholder="ID do aluno (ex: 1)">
-  <input id="valor" type="number" placeholder="Valor (ex: 120)">
-  <input id="vencimento" type="date">
-  <button onclick="criarPagamento()">Criar Pagamento</button>
+<div class="main">
+  <div class="topo">
+    <div><h2>Pagamentos</h2><p style="color:#666">Gerencie os pagamentos da academia</p></div>
+    <button class="btn-novo" onclick="abrirModal()">+ Novo Pagamento</button>
+  </div>
 
-  <h2>Lista</h2>
-  <div id="lista"></div>
+  <div class="cards">
+    <div class="card"><small>Total Recebido</small><h2 id="totalRecebido">R$ 0,00</h2><span id="qtdPago">0 pagamentos</span></div>
+    <div class="card"><small>Pagamentos Atrasados</small><h2 id="totalAtrasado">R$ 0,00</h2><span id="qtdAtrasado" style="color:#dc2626">0 em atraso</span></div>
+    <div class="card"><small>Vencimentos de Hoje</small><h2 id="vencHoje">0</h2><span id="infoHoje">vencimento(s) hoje</span></div>
+  </div>
+
+  <div class="box">
+    <table>
+      <thead><tr><th>ALUNO</th><th>VALOR</th><th>VENCIMENTO</th><th>SITUAÇÃO</th><th>AÇÃO</th></tr></thead>
+      <tbody id="tbodyPagamentos"></tbody>
+    </table>
+  </div>
+</div>
+
+<button id="vita-botao" onclick="abrirVita()">💬</button>
+
+<div id="vita-box">
+  <div style="display:flex;align-items:center;gap:8px">
+    <img src="vita.jpeg" style="width:40px;height:40px;border-radius:50%;object-fit:cover">
+    <div><b style="font-size:14px">Vita</b><br><small style="color:#16a34a;font-size:11px">● Online</small></div>
+  </div>
+  <div id="vita-mensagens"><div><b>Vita:</b> Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!</div></div>
+  <input id="vita-input" placeholder="Pergunte algo..." style="width:68%;padding:7px;font-size:13px">
+  <button onclick="enviarVita()" style="padding:7px;background:#16a34a;color:white;border:none;border-radius:6px;font-size:13px">Enviar</button>
+</div>
+
+<div class="modal" id="modal">
+<div class="modal-box">
+<h3>Novo Pagamento</h3>
+<p class="sub">Ao escolher o aluno, o valor e o vencimento preenchem sozinhos pelo plano.</p>
+<label>Aluno</label>
+<select id="selectAluno"><option value="">Selecione o aluno...</option></select>
+<div class="info-plano" id="infoPlano"></div>
+<label>Valor</label>
+<input type="number" id="inputValor" placeholder="100.00" step="0.01">
+<label>Data de Vencimento</label>
+<input type="date" id="inputVencimento">
+<label>Situação</label>
+<select id="selectSituacao"><option value="pendente">Pendente</option><option value="pago">Pago</option></select>
+<label>Descrição</label>
+<input type="text" id="inputDescricao" placeholder="Ex: Mensalidade Janeiro">
+<div class="actions">
+<button class="btn-cancel" onclick="fecharModal()">Cancelar</button>
+<button class="btn-save" onclick="salvarPagamento()">Criar Pagamento</button>
+</div>
+</div>
+</div>
 
 <script>
-  function formatar(valor) {
-  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const API_BASE = "http://127.0.0.1:8000";
+let listaAlunos = [];
+let listaPagamentos = [];
+
+function abrirModal() { document.getElementById('modal').classList.add('open'); }
+function fecharModal() { document.getElementById('modal').classList.remove('open'); }
+
+function abrirVita(){
+  let v = document.getElementById('vita-box');
+  v.style.display = v.style.display == 'none' || v.style.display == '' ? 'block' : 'none';
 }
-  function formatarData(data) {
-  let partes = data.split("-");
-  return partes[2] + "/" + partes[1] + "/" + partes[0];
+document.getElementById('vita-input').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){ enviarVita(); }
+});
+
+async function carregar() {
+  const resAlunos = await fetch(`${API_BASE}/alunos`);
+  listaAlunos = await resAlunos.json();
+  const select = document.getElementById('selectAluno');
+  select.innerHTML = '<option value="">Selecione o aluno...</option>';
+  listaAlunos.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a.id;
+    opt.textContent = a.nome + (a.plano_nome ? ' - ' + a.plano_nome : '');
+    select.appendChild(opt);
+  });
+  const resPag = await fetch(`${API_BASE}/pagamentos`);
+  listaPagamentos = await resPag.json();
+  renderPagamentos(listaPagamentos);
 }
-  async function carregar() {
-    let resposta = await fetch("http://127.0.0.1:8000/pagamentos");
-    let lista = await resposta.json();
-    let html = "";
-    for (let p of lista) {
-      html += `<div class="card">
-  <span>Aluno ID: ${p.aluno_id} - ${formatar(p.valor)} - Vence: ${formatarData(p.data_vencimento)} - <span class="${p.situacao}">${p.situacao}</span></span>
-  ${p.situacao != 'pago' ? `<button onclick="darBaixa(${p.id})">Dar      Baixa</button>` : ''}
-    </div>`;
+
+function renderPagamentos(pags) {
+  const tbody = document.getElementById('tbodyPagamentos');
+  tbody.innerHTML = '';
+  let totalRecebido = 0, totalAtrasado = 0, qtdPago = 0, vencHoje = 0, qtdAtrasado = 0;
+  const hoje = new Date().toISOString().split('T')[0];
+  pags.forEach(p => {
+    const tr = document.createElement('tr');
+    const venc = p.data_vencimento ? p.data_vencimento.split('T')[0] : '';
+    const vencBR = venc ? venc.split('-').reverse().join('/') : '-';
+    let acao = '';
+    if (p.situacao === 'pago') {
+      acao = `<button class="btn-acao laranja" onclick="estornarPagamento(${p.id})">Estornar</button><button class="btn-acao" onclick="excluirPagamento(${p.id})">Excluir</button>`;
+    } else {
+      acao = `<button class="btn-acao verde" onclick="darBaixa(${p.id})">Dar Baixa</button><button class="btn-acao" onclick="excluirPagamento(${p.id})">Excluir</button>`;
     }
-    document.getElementById("lista").innerHTML = html;
+    const badge = p.situacao === 'pago' ? `<span class="badge">pago</span>` : `<span class="badge-pendente">pendente</span>`;
+    tr.innerHTML = `<td>${p.aluno_nome || '-'}</td><td>R$ ${Number(p.valor).toFixed(2).replace('.', ',')}</td><td>${vencBR}</td><td>${badge}</td><td>${acao}</td>`;
+    tbody.appendChild(tr);
+    if (p.situacao === 'pago') { totalRecebido += Number(p.valor); qtdPago++; }
+    if (p.situacao === 'pendente' && venc && venc < hoje) { totalAtrasado += Number(p.valor); qtdAtrasado++; }
+    if (p.situacao === 'pendente' && venc === hoje) { vencHoje++; }
+  });
+  document.getElementById('totalRecebido').textContent = 'R$ ' + totalRecebido.toFixed(2).replace('.', ',');
+  document.getElementById('qtdPago').textContent = qtdPago + ' pagamentos';
+  document.getElementById('totalAtrasado').textContent = 'R$ ' + totalAtrasado.toFixed(2).replace('.', ',');
+  document.getElementById('qtdAtrasado').textContent = qtdAtrasado + ' em atraso';
+  document.getElementById('vencHoje').textContent = vencHoje;
+}
+
+document.getElementById('selectAluno').addEventListener('change', (e) => {
+  const alunoId = parseInt(e.target.value);
+  const aluno = listaAlunos.find(a => a.id === alunoId);
+  if (!aluno) return;
+  const info = document.getElementById('infoPlano');
+  if (aluno.plano_nome) { info.textContent = `Plano: ${aluno.plano_nome} - R$ ${Number(aluno.plano_valor).toFixed(2).replace('.', ',')}`; }
+  else { info.textContent = 'Aluno sem plano'; }
+  if (aluno.plano_valor) { document.getElementById('inputValor').value = aluno.plano_valor; }
+  const dias = aluno.plano_duracao_dias || 30;
+  const venc = new Date();
+  venc.setDate(venc.getDate() + dias);
+  document.getElementById('inputVencimento').value = venc.toISOString().split('T')[0];
+  if (!document.getElementById('inputDescricao').value) {
+    document.getElementById('inputDescricao').value = aluno.plano_nome ? 'Mensalidade - ' + aluno.plano_nome : '';
   }
+});
 
-  async function criarPagamento() {
-    let aluno_id = document.getElementById("aluno_id").value;
-    let valor = document.getElementById("valor").value;
-    let vencimento = document.getElementById("vencimento").value;
+async function salvarPagamento() {
+  const aluno_id = parseInt(document.getElementById('selectAluno').value);
+  const valor = parseFloat(document.getElementById('inputValor').value);
+  const data_vencimento = document.getElementById('inputVencimento').value || null;
+  const situacao = document.getElementById('selectSituacao').value;
+  const descricao = document.getElementById('inputDescricao').value || null;
+  if (!aluno_id || !valor) { alert('Escolha o aluno e o valor'); return; }
+  const res = await fetch(`${API_BASE}/pagamentos`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ aluno_id, valor, data_vencimento, data_pagamento: null, situacao, descricao })
+  });
+  if (res.ok) { fecharModal(); carregar(); }
+  else { alert('Erro ao salvar. Tente de novo'); }
+}
 
-    await fetch("http://127.0.0.1:8000/pagamentos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ aluno_id: Number(aluno_id), valor: Number(valor), data_vencimento: vencimento, situacao: "pendente" })
-    });
-    alert("Pagamento criado!");
-    carregar();
+// Dar Baixa = pendente -> pago (aluno pagou)
+// Estornar = pago -> pendente (desfazer, errou ou devolveu)
+// Excluir = apagar para sempre
+async function darBaixa(id) {
+  const p = listaPagamentos.find(x => x.id === id);
+  if (!p) return;
+  const res = await fetch(`${API_BASE}/pagamentos/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ aluno_id: p.aluno_id, valor: p.valor, data_vencimento: p.data_vencimento, data_pagamento: new Date().toISOString().split('T')[0], situacao: "pago", descricao: p.descricao })
+  });
+  if (res.ok) { carregar(); } else { alert('Falta PUT /pagamentos/{id} no main.py'); }
+}
+async function estornarPagamento(id) {
+  const p = listaPagamentos.find(x => x.id === id);
+  if (!p) return;
+  const res = await fetch(`${API_BASE}/pagamentos/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ aluno_id: p.aluno_id, valor: p.valor, data_vencimento: p.data_vencimento, data_pagamento: null, situacao: "pendente", descricao: p.descricao })
+  });
+  if (res.ok) { carregar(); } else { alert('Falta PUT /pagamentos/{id} no main.py'); }
+}
+async function excluirPagamento(id) {
+  if (!confirm('Excluir esse pagamento?')) return;
+  const res = await fetch(`${API_BASE}/pagamentos/${id}`, { method: "DELETE" });
+  if (res.ok) { carregar(); } else { alert('Falta DELETE /pagamentos/{id} no main.py'); }
+}
+carregar();
+
+// Vita - igual do dashboard.html
+async function enviarVita(){
+  let input=document.getElementById('vita-input');
+  let box=document.getElementById('vita-mensagens');
+  let texto=input.value.trim(); if(!texto) return;
+  box.innerHTML+=`<div><b>Você:</b> ${texto}</div>`; input.value='';
+  let t=texto.toLowerCase(); let resposta="Ainda estou aprendendo! Tenta 'quem está devendo?', 'quantos alunos tem?' ou 'quanto já recebeu?'";
+  if(t.includes("oi")||t.includes("ola")) resposta="Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!";
+  if(t.includes("quantos") && t.includes("aluno")){
+    let resumo = await fetch(`${API_BASE}/dashboard/resumo`).then(r=>r.json());
+    resposta = `Tem ${resumo.alunos_ativos} alunos cadastrados.`;
   }
-
-  async function darBaixa(id) {
-    await fetch(`http://127.0.0.1:8000/pagamentos/${id}/dar-baixa`, { method: "POST" });
-    alert("Baixa dada!");
-    carregar();
+  if(t.includes("quanto") && (t.includes("recebeu") || t.includes("recebido"))){
+    let resumo = await fetch(`${API_BASE}/dashboard/resumo`).then(r=>r.json());
+    resposta = `Já recebeu R$ ${Number(resumo.total_recebido).toFixed(2).replace('.', ',')}.`;
   }
-
-  carregar();
+  if(t.includes("devendo")||t.includes("pendente")){
+    let pags=await fetch(`${API_BASE}/pagamentos`).then(r=>r.json());
+    let alunos=await fetch(`${API_BASE}/alunos`).then(r=>r.json());
+    let mapa={}; alunos.forEach(a=>mapa[a.id]=a.nome);
+    let dev=pags.filter(p=>p.situacao=="pendente");
+    resposta=dev.length==0?"Ninguém está devendo! Todo mundo em dia!":`Quem está devendo: ${dev.map(p=>mapa[p.aluno_id] || ('Aluno ' + p.aluno_id)).join(', ')}`;
+  }
+  box.innerHTML+=`<div><b>Vita:</b> ${resposta}</div>`;
+  box.scrollTop=box.scrollHeight;
+}
 </script>
-
 </body>
 </html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GymControl - Planos</title>
+<!-- VITA | Planos | Banco: vita_db | API: http://127.0.0.1:8000 | Schema: PlanoCreate -->
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+  body{display:flex;background:#f3f4f6}
+  .sidebar{width:230px;background:#15803d;color:white;min-height:100vh;padding:20px}
+  .sidebar h1{font-size:22px;margin-bottom:30px}
+  .sidebar a{display:block;color:white;text-decoration:none;padding:10px;border-radius:8px;margin-bottom:5px}
+  .sidebar a.ativo,.sidebar a:hover{background:#166534}
+  .main{flex:1;padding:20px}
+  .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .topo input{padding:10px;border-radius:20px;border:1px solid #ddd;width:350px}
+  .btn{background:#16a34a;color:white;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
+  .planos{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:15px}
+  .plano{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+  .plano h3{font-size:18px;margin-bottom:8px}
+  .plano h2{font-size:28px;color:#15803d;margin:8px 0}
+  .plano p{font-size:13px;color:#666}
+  .btn-vermelho{background:#fee2e2;color:#dc2626;border:none;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:12px;margin-top:10px}
+  .form{display:none;background:white;padding:20px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .form-grid label{font-size:13px;color:#555}
+  .form-grid input{width:100%;padding:9px;border:1px solid #ddd;border-radius:8px;margin-top:4px}
+  .form-botoes{margin-top:12px;display:flex;gap:10px}
+  .btn-cinza{background:#eee;color:#333;border:none;padding:10px 18px;border-radius:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <h1>🏋️ GymControl</h1>
+  <a href="dashboard.html">📊 Dashboard</a>
+  <a href="alunos.html">👥 Alunos</a>
+  <a href="pagamentos.html">💳 Pagamentos</a>
+  <a href="#" class="ativo">📋 Planos</a>
+  <a href="relatorios.html">📈 Relatórios</a>
+  <a href="mensagens.html">💬 Mensagens</a>
+  <a href="configuracoes.html">⚙️ Configurações</a>
+</div>
+<div class="main">
+  <div class="topo">
+    <div><h2>Planos</h2><p style="color:#666" id="subtitulo">...</p></div>
+    <input id="pesquisa" placeholder="🔍 Pesquisar plano..." oninput="filtrar()">
+  </div>
+  <button class="btn" onclick="abrirForm()">+ Novo Plano</button>
+  <div class="form" id="form-plano">
+    <h3>Novo Plano</h3>
+    <div class="form-grid">
+      <div><label>Nome *</label><input id="f-nome" placeholder="Ex: Mensal"></div>
+      <div><label>Valor (R$) *</label><input id="f-valor" type="number" step="0.01" placeholder="Ex: 100.00"></div>
+      <div><label>Duração (dias) *</label><input id="f-dias" type="number" placeholder="Ex: 30"></div>
+    </div>
+    <div class="form-botoes">
+      <button class="btn" onclick="salvarPlano()">Salvar</button>
+      <button class="btn-cinza" onclick="fecharForm()">Cancelar</button>
+    </div>
+    <p id="msg-form" style="font-size:13px;color:#dc2626;margin-top:8px"></p>
+  </div>
+  <div class="planos" id="lista-planos"></div>
+  <p id="vazio" style="font-size:13px;color:#666;margin-top:15px;display:none">Nenhum plano cadastrado ainda. Cadastre o primeiro plano.</p>
+</div>
+<script>
+const API_BASE = "http://127.0.0.1:8000";
+let todosPlanos = [];
+function abrirForm(){ document.getElementById('form-plano').style.display = 'block'; }
+function fecharForm(){ document.getElementById('form-plano').style.display = 'none'; document.getElementById('msg-form').innerText = ''; }
+async function carregar(){
+  let planos = await fetch(`${API_BASE}/planos`).then(r=>r.json());
+  todosPlanos = planos;
+  document.getElementById('subtitulo').innerText = planos.length + ' plano(s) cadastrados';
+  renderizar(planos);
+}
+function renderizar(lista){
+  document.getElementById('vazio').style.display = lista.length === 0 ? 'block' : 'none';
+  document.getElementById('lista-planos').innerHTML = lista.map(p=>`
+    <div class="plano">
+      <h3>${p.nome}</h3>
+      <h2>R$ ${Number(p.valor).toFixed(2).replace('.', ',')}</h2>
+      <p>${p.duracao_dias} dias de duração</p>
+      <p style="margin-top:6px">R$ ${(Number(p.valor)/Number(p.duracao_dias)).toFixed(2).replace('.', ',')} por dia</p>
+      <button class="btn-vermelho" onclick="excluirPlano(${p.id})">Excluir</button>
+    </div>
+  `).join('');
+}
+function filtrar(){
+  let t = document.getElementById('pesquisa').value.toLowerCase();
+  renderizar(todosPlanos.filter(p => p.nome.toLowerCase().includes(t)));
+}
+async function salvarPlano(){
+  let nome = document.getElementById('f-nome').value.trim();
+  let valor = document.getElementById('f-valor').value;
+  let dias = document.getElementById('f-dias').value;
+  if(!nome || !valor || !dias){
+    document.getElementById('msg-form').innerText = 'Preencha nome, valor e duração.';
+    return;
+  }
+  // Manda exatamente o que o PlanoCreate espera: nome, valor, duracao_dias
+  let r = await fetch(`${API_BASE}/planos`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ nome: nome, valor: Number(valor), duracao_dias: Number(dias) })
+  });
+  if(!r.ok){ document.getElementById('msg-form').innerText = 'Erro ao salvar. Tente de novo.'; return; }
+  document.getElementById('f-nome').value = '';
+  document.getElementById('f-valor').value = '';
+  document.getElementById('f-dias').value = '';
+  fecharForm();
+  carregar();
+}
+async function excluirPlano(id){
+  if(!confirm('Excluir este plano?')) return;
+  await fetch(`${API_BASE}/planos/${id}`, { method: 'DELETE' });
+  carregar();
+}
+carregar();
+</script>
+</body>
+</html>
