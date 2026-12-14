@@ -3,41 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <title>GymControl</title>
-<!-- VITA | Dashboard | Banco: vita_db | API: http://127.0.0.1:8000 (app/main.py) -->
-<style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-  body{display:flex;background:#f3f4f6}
-  /* Menu lateral */
-  .sidebar{width:230px;background:#15803d;color:white;min-height:100vh;padding:20px}
-  .sidebar h1{font-size:22px;margin-bottom:30px}
-  .sidebar a{display:block;color:white;text-decoration:none;padding:10px;border-radius:8px;margin-bottom:5px}
-  .sidebar a.ativo,.sidebar a:hover{background:#166534}
-  /* Conteúdo */
-  .main{flex:1;padding:20px}
-  .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-  .topo input{padding:10px;border-radius:20px;border:1px solid #ddd;width:350px}
-  /* Cards — dados vêm de GET /dashboard/resumo */
-  .cards{display:flex;gap:15px;margin-bottom:20px}
-  .card{flex:1;background:white;padding:20px;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
-  .card small{color:#666}
-  .card h2{font-size:32px;margin:8px 0}
-  .card span{color:#16a34a;font-weight:bold}
-  .baixo{display:flex;gap:15px}
-  .box{background:white;padding:20px;border-radius:12px;flex:1;box-shadow:0 2px 5px rgba(0,0,0,.05)}
-  table{width:100%;border-collapse:collapse;margin-top:10px}
-  th,td{padding:10px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
-  .badge{background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:20px;font-size:12px}
-  .badge-cinza{background:#eee;color:#666;padding:4px 10px;border-radius:20px;font-size:12px}
-  /* Gráfico — altura calculada a partir de pagamentos reais */
-  .barra{display:flex;align-items:end;gap:12px;height:150px;margin-top:15px}
-  .barra div{flex:1;background:#16a34a;border-radius:8px 8px 0 0;text-align:center;color:white;font-size:12px;padding-top:8px}
-  /* Vita */
-  #vita-box{position:fixed;bottom:90px;right:20px;width:260px;background:white;border-radius:15px;box-shadow:0 0 15px rgba(0,0,0,.2);padding:10px;z-index:999;display:none}
-  #vita-mensagens{height:120px;overflow-y:auto;border:1px solid #eee;padding:8px;margin:10px 0;font-size:13px}
-  #vita-botao{position:fixed;bottom:20px;right:20px;width:60px;height:60px;border-radius:50%;border:none;background:#16a34a;cursor:pointer;z-index:1000;box-shadow:0 0 10px rgba(0,0,0,.3);font-size:24px}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <!-- VITA | Dashboard | Banco: vita_db | API: http://127.0.0.1:8000 (app/main.py) -->
 
 <div class="sidebar">
   <h1>🏋️ GymControl</h1>
@@ -50,16 +20,16 @@
   <a href="configuracoes.html">⚙️ Configurações</a>
 </div>
 
-<div class="main">
+<div class="main dashboard">
   <div class="topo">
-    <div><h2>Dashboard</h2><p style="color:#666">Bem-vindo de volta</p></div>
+    <div><h2>Dashboard</h2><p class="subtitulo">Bem-vindo de volta</p></div>
     <input placeholder="🔍 Pesquisar alunos...">
   </div>
 
   <!-- Cards preenchidos via API, sem valores fixos -->
   <div class="cards">
     <div class="card"><small>Alunos Ativos</small><h2 id="total-alunos">...</h2><span id="info-alunos"></span></div>
-    <div class="card"><small>Pagamentos Atrasados</small><h2 id="total-pendentes">...</h2><span id="info-atrasados" style="color:#dc2626"></span></div>
+    <div class="card"><small>Pagamentos Atrasados</small><h2 id="total-pendentes">...</h2><span id="info-atrasados" class="texto-atrasado"></span></div>
     <div class="card"><small>Vencimentos de Hoje</small><h2 id="total-hoje">...</h2><span id="info-hoje"></span></div>
   </div>
 
@@ -72,7 +42,7 @@
     <!-- Receita: soma de pagamentos com situacao='pago' -->
     <div class="box">
       <h3>Receita - Pagamentos Pagos</h3>
-      <p id="texto-receita" style="font-size:13px;color:#666;margin-top:8px"></p>
+      <p id="texto-receita" class="texto-receita"></p>
       <div class="barra" id="grafico-receita"></div>
     </div>
   </div>
@@ -81,13 +51,13 @@
 <button id="vita-botao" onclick="abrirVita()">💬</button>
 
 <div id="vita-box">
-  <div style="display:flex;align-items:center;gap:8px">
-    <img src="vita.jpeg" style="width:40px;height:40px;border-radius:50%;object-fit:cover">
-    <div><b style="font-size:14px">Vita</b><br><small style="color:#16a34a;font-size:11px">● Online</small></div>
+  <div class="vita-header">
+    <img src="vita.jpeg" class="vita-avatar" alt="Vita">
+    <div><b class="vita-nome">Vita</b><br><small class="vita-status">● Online</small></div>
   </div>
   <div id="vita-mensagens"><div><b>Vita:</b> Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!</div></div>
-  <input id="vita-input" placeholder="Pergunte algo..." style="width:68%;padding:7px;font-size:13px">
-  <button onclick="enviarVita()" style="padding:7px;background:#16a34a;color:white;border:none;border-radius:6px;font-size:13px">Enviar</button>
+  <input id="vita-input" class="vita-input" placeholder="Pergunte algo...">
+  <button onclick="enviarVita()" class="vita-btn-enviar">Enviar</button>
 </div>
 
 <script>
@@ -144,7 +114,7 @@ async function carregar(){
   let meses = Object.keys(porMes).slice(-6);
   let max = Math.max(...Object.values(porMes), 1);
   document.getElementById('grafico-receita').innerHTML = meses.length === 0
-    ? '<div style="height:5%;background:#ddd;color:#666">Sem dados</div>'
+    ? '<div class="barra-vazia">Sem dados</div>'
     : meses.map(m=>{
         let h = Math.max(5, Math.round(porMes[m]/max*100));
         return `<div style="height:${h}%">R$ ${porMes[m].toFixed(0)}<br>${m}</div>`;

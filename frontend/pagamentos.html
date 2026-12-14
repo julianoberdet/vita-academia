@@ -3,55 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <title>GymControl</title>
-<!-- VITA | Pagamentos | Banco: vita_db | API: http://127.0.0.1:8000 (app/main.py) -->
-<style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-  body{display:flex;background:#f3f4f6}
-  /* Menu lateral - COPIADO DO dashboard.html */
-  .sidebar{width:230px;background:#15803d;color:white;min-height:100vh;padding:20px}
-  .sidebar h1{font-size:22px;margin-bottom:30px}
-  .sidebar a{display:block;color:white;text-decoration:none;padding:10px;border-radius:8px;margin-bottom:5px}
-  .sidebar a.ativo,.sidebar a:hover{background:#166534}
-  /* Conteúdo - COPIADO DO dashboard.html */
-  .main{flex:1;padding:20px}
-  .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-  .topo input{padding:10px;border-radius:20px;border:1px solid #ddd;width:350px}
-  .cards{display:flex;gap:15px;margin-bottom:20px}
-  .card{flex:1;background:white;padding:20px;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
-  .card small{color:#666}
-  .card h2{font-size:32px;margin:8px 0}
-  .card span{color:#16a34a;font-weight:bold}
-  .box{background:white;padding:20px;border-radius:12px;flex:1;box-shadow:0 2px 5px rgba(0,0,0,.05)}
-  table{width:100%;border-collapse:collapse;margin-top:10px}
-  th,td{padding:10px;text-align:left;border-bottom:1px solid #eee;font-size:14px}
-  .badge{background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:20px;font-size:12px}
-  .badge-pendente{background:#ffedd5;color:#ea580c;padding:4px 10px;border-radius:20px;font-size:12px}
-  /* Botões Pagamentos */
-  .btn-novo{background:#16a34a;color:white;border:none;padding:12px 20px;border-radius:10px;cursor:pointer;font-weight:bold;font-size:14px}
-  .btn-acao{background:#eee;border:none;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:13px;margin-right:6px}
-  .btn-acao.verde{background:#dcfce7;color:#15803d}
-  .btn-acao.laranja{background:#ffedd5;color:#ea580c}
-  /* Modal Novo Pagamento */
-  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);justify-content:center;align-items:center;z-index:999}
-  .modal.open{display:flex}
-  .modal-box{background:#fff;padding:28px;border-radius:16px;width:420px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
-  .modal-box h3{font-size:20px;margin-bottom:5px}
-  .modal-box p.sub{font-size:13px;color:#666;margin-bottom:15px}
-  .modal-box label{display:block;margin:14px 0 6px;font-size:14px;font-weight:bold}
-  .modal-box input,.modal-box select{width:100%;padding:11px 12px;border:1px solid #e5e5e5;border-radius:10px;background:#fafafa;font-size:14px;outline:none}
-  .modal-box input:focus,.modal-box select:focus{border-color:#16a34a;background:#fff}
-  .info-plano{font-size:12px;color:#16a34a;margin-top:6px;font-weight:bold}
-  .actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
-  .btn-cancel{background:#f0f0f0;color:#333;border:none;padding:11px 18px;border-radius:10px;cursor:pointer;font-weight:bold}
-  .btn-save{background:#16a34a;color:#fff;border:none;padding:11px 18px;border-radius:10px;cursor:pointer;font-weight:bold}
-  /* Vita - COPIADO DO dashboard.html */
-  #vita-box{position:fixed;bottom:90px;right:20px;width:260px;background:white;border-radius:15px;box-shadow:0 0 15px rgba(0,0,0,.2);padding:10px;z-index:999;display:none}
-  #vita-mensagens{height:120px;overflow-y:auto;border:1px solid #eee;padding:8px;margin:10px 0;font-size:13px}
-  #vita-botao{position:fixed;bottom:20px;right:20px;width:60px;height:60px;border-radius:50%;border:none;background:#16a34a;cursor:pointer;z-index:1000;box-shadow:0 0 10px rgba(0,0,0,.3);font-size:24px}
-</style>
+<!-- Pagamentos | Banco: vita_db | API: http://127.0.0.1:8000 -->
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+<!-- Menu lateral -->
 <div class="sidebar">
   <h1>🏋️ GymControl</h1>
   <a href="dashboard.html">📊 Dashboard</a>
@@ -64,17 +21,20 @@
 </div>
 
 <div class="main">
+  <!-- Topo: título + botão novo pagamento -->
   <div class="topo">
-    <div><h2>Pagamentos</h2><p style="color:#666">Gerencie os pagamentos da academia</p></div>
+    <div><h2>Pagamentos</h2><p class="subtitulo">Gerencie os pagamentos da academia</p></div>
     <button class="btn-novo" onclick="abrirModal()">+ Novo Pagamento</button>
   </div>
 
+  <!-- Cards de resumo -->
   <div class="cards">
     <div class="card"><small>Total Recebido</small><h2 id="totalRecebido">R$ 0,00</h2><span id="qtdPago">0 pagamentos</span></div>
-    <div class="card"><small>Pagamentos Atrasados</small><h2 id="totalAtrasado">R$ 0,00</h2><span id="qtdAtrasado" style="color:#dc2626">0 em atraso</span></div>
+    <div class="card"><small>Pagamentos Atrasados</small><h2 id="totalAtrasado">R$ 0,00</h2><span id="qtdAtrasado" class="texto-atrasado">0 em atraso</span></div>
     <div class="card"><small>Vencimentos de Hoje</small><h2 id="vencHoje">0</h2><span id="infoHoje">vencimento(s) hoje</span></div>
   </div>
 
+  <!-- Tabela de pagamentos -->
   <div class="box">
     <table>
       <thead><tr><th>ALUNO</th><th>VALOR</th><th>VENCIMENTO</th><th>SITUAÇÃO</th><th>AÇÃO</th></tr></thead>
@@ -83,18 +43,21 @@
   </div>
 </div>
 
+<!-- Botão da Vita -->
 <button id="vita-botao" onclick="abrirVita()">💬</button>
 
+<!-- Caixinha do chat da Vita -->
 <div id="vita-box">
-  <div style="display:flex;align-items:center;gap:8px">
-    <img src="vita.jpeg" style="width:40px;height:40px;border-radius:50%;object-fit:cover">
-    <div><b style="font-size:14px">Vita</b><br><small style="color:#16a34a;font-size:11px">● Online</small></div>
+  <div class="vita-header">
+    <img src="vita.jpeg" class="vita-avatar" alt="Vita">
+    <div><b class="vita-nome">Vita</b><br><small class="vita-status">● Online</small></div>
   </div>
   <div id="vita-mensagens"><div><b>Vita:</b> Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!</div></div>
-  <input id="vita-input" placeholder="Pergunte algo..." style="width:68%;padding:7px;font-size:13px">
-  <button onclick="enviarVita()" style="padding:7px;background:#16a34a;color:white;border:none;border-radius:6px;font-size:13px">Enviar</button>
+  <input id="vita-input" class="vita-input" placeholder="Pergunte algo...">
+  <button onclick="enviarVita()" class="vita-btn-enviar">Enviar</button>
 </div>
 
+<!-- Modal: janela de novo pagamento -->
 <div class="modal" id="modal">
 <div class="modal-box">
 <h3>Novo Pagamento</h3>
@@ -122,9 +85,16 @@ const API_BASE = "http://127.0.0.1:8000";
 let listaAlunos = [];
 let listaPagamentos = [];
 
-function abrirModal() { document.getElementById('modal').classList.add('open'); }
+// Abrir / fechar modal
+function abrirModal() {
+  document.getElementById('modal').classList.add('open');
+  // Limpa os campos quando abre de novo
+  document.getElementById('infoPlano').textContent = '';
+  document.getElementById('inputDescricao').value = '';
+}
 function fecharModal() { document.getElementById('modal').classList.remove('open'); }
 
+// Abrir / fechar chat da Vita
 function abrirVita(){
   let v = document.getElementById('vita-box');
   v.style.display = v.style.display == 'none' || v.style.display == '' ? 'block' : 'none';
@@ -133,6 +103,7 @@ document.getElementById('vita-input').addEventListener('keydown', function(e){
   if(e.key === 'Enter'){ enviarVita(); }
 });
 
+// Carrega alunos e pagamentos da API
 async function carregar() {
   const resAlunos = await fetch(`${API_BASE}/alunos`);
   listaAlunos = await resAlunos.json();
@@ -149,6 +120,7 @@ async function carregar() {
   renderPagamentos(listaPagamentos);
 }
 
+// Monta a tabela e calcula os totais dos cards
 function renderPagamentos(pags) {
   const tbody = document.getElementById('tbodyPagamentos');
   tbody.innerHTML = '';
@@ -159,12 +131,21 @@ function renderPagamentos(pags) {
     const venc = p.data_vencimento ? p.data_vencimento.split('T')[0] : '';
     const vencBR = venc ? venc.split('-').reverse().join('/') : '-';
     let acao = '';
+    // Botões: se já pagou mostra Estornar, se não mostra Dar Baixa
     if (p.situacao === 'pago') {
-      acao = `<button class="btn-acao laranja" onclick="estornarPagamento(${p.id})">Estornar</button><button class="btn-acao" onclick="excluirPagamento(${p.id})">Excluir</button>`;
+      acao = `<button class="btn-acao cinza" onclick="estornarPagamento(${p.id})">↩ Estornar</button><button class="btn-acao laranja" onclick="excluirPagamento(${p.id})">Excluir</button>`;
     } else {
-      acao = `<button class="btn-acao verde" onclick="darBaixa(${p.id})">Dar Baixa</button><button class="btn-acao" onclick="excluirPagamento(${p.id})">Excluir</button>`;
+      acao = `<button class="btn-acao verde" onclick="darBaixa(${p.id})">✓ Dar Baixa</button><button class="btn-acao laranja" onclick="excluirPagamento(${p.id})">Excluir</button>`;
     }
-    const badge = p.situacao === 'pago' ? `<span class="badge">pago</span>` : `<span class="badge-pendente">pendente</span>`;
+    // Situação: pago / atrasado (se venceu e ainda tá pendente) / pendente
+    let badge = '';
+    if (p.situacao === 'pago') {
+      badge = `<span class="badge">pago</span>`;
+    } else if (venc && venc < hoje) {
+      badge = `<span class="badge-atrasado">atrasado</span>`;
+    } else {
+      badge = `<span class="badge-pendente">pendente</span>`;
+    }
     tr.innerHTML = `<td>${p.aluno_nome || '-'}</td><td>R$ ${Number(p.valor).toFixed(2).replace('.', ',')}</td><td>${vencBR}</td><td>${badge}</td><td>${acao}</td>`;
     tbody.appendChild(tr);
     if (p.situacao === 'pago') { totalRecebido += Number(p.valor); qtdPago++; }
@@ -178,23 +159,37 @@ function renderPagamentos(pags) {
   document.getElementById('vencHoje').textContent = vencHoje;
 }
 
+// Quando escolhe o aluno, já preenche tudo pelo plano dele
+// Vencimento = Data de Início do aluno + dias do plano
 document.getElementById('selectAluno').addEventListener('change', (e) => {
   const alunoId = parseInt(e.target.value);
   const aluno = listaAlunos.find(a => a.id === alunoId);
-  if (!aluno) return;
   const info = document.getElementById('infoPlano');
-  if (aluno.plano_nome) { info.textContent = `Plano: ${aluno.plano_nome} - R$ ${Number(aluno.plano_valor).toFixed(2).replace('.', ',')}`; }
-  else { info.textContent = 'Aluno sem plano'; }
-  if (aluno.plano_valor) { document.getElementById('inputValor').value = aluno.plano_valor; }
-  const dias = aluno.plano_duracao_dias || 30;
-  const venc = new Date();
-  venc.setDate(venc.getDate() + dias);
-  document.getElementById('inputVencimento').value = venc.toISOString().split('T')[0];
-  if (!document.getElementById('inputDescricao').value) {
-    document.getElementById('inputDescricao').value = aluno.plano_nome ? 'Mensalidade - ' + aluno.plano_nome : '';
+  if (!aluno) {
+    info.textContent = '';
+    return;
   }
+  // Se não tem plano, avisa e deixa preencher na mão
+  if (!aluno.plano_nome) {
+    info.textContent = 'Aluno sem plano - preenche valor e vencimento na mão';
+    return;
+  }
+  const dias = aluno.plano_duracao_dias || 30;
+  // Pega a Data de Início do aluno, se não tiver usa hoje
+  const inicioStr = aluno.data_inicio ? aluno.data_inicio.split('T')[0] : new Date().toISOString().split('T')[0];
+  const venc = new Date(inicioStr + 'T12:00:00');
+  venc.setDate(venc.getDate() + dias);
+  const vencBR = venc.toLocaleDateString('pt-BR');
+  const inicioBR = inicioStr.split('-').reverse().join('/');
+  // Mostra tudo: início, plano, valor, dias e data de vencimento
+  info.textContent = `Início: ${inicioBR} - Plano: ${aluno.plano_nome} - R$ ${Number(aluno.plano_valor).toFixed(2).replace('.', ',')} - ${dias} dias - Vence em ${vencBR}`;
+  // Preenche os campos sozinhos
+  document.getElementById('inputValor').value = aluno.plano_valor;
+  document.getElementById('inputVencimento').value = venc.toISOString().split('T')[0];
+  document.getElementById('inputDescricao').value = `Mensalidade - ${aluno.plano_nome}`;
 });
 
+// Salva novo pagamento
 async function salvarPagamento() {
   const aluno_id = parseInt(document.getElementById('selectAluno').value);
   const valor = parseFloat(document.getElementById('inputValor').value);
@@ -211,8 +206,8 @@ async function salvarPagamento() {
   else { alert('Erro ao salvar. Tente de novo'); }
 }
 
-// Dar Baixa = pendente -> pago (aluno pagou)
-// Estornar = pago -> pendente (desfazer, errou ou devolveu)
+// Dar Baixa = pendente -> pago
+// Estornar = pago -> pendente
 // Excluir = apagar para sempre
 async function darBaixa(id) {
   const p = listaPagamentos.find(x => x.id === id);
@@ -241,7 +236,7 @@ async function excluirPagamento(id) {
 }
 carregar();
 
-// Vita - igual do dashboard.html
+// Vita - responde sobre alunos, recebidos e quem está devendo
 async function enviarVita(){
   let input=document.getElementById('vita-input');
   let box=document.getElementById('vita-mensagens');

@@ -1,0 +1,654 @@
+/* ============================================================
+   GymControl - style.css
+   Folha de estilo externa, usada por todas as páginas
+   ============================================================ */
+
+/* ---------- VARIÁVEIS / CORES DO PROJETO ---------- */
+:root {
+  --verde: #16a34a;
+  --verde-escuro: #15803d;
+  --verde-claro: #dcfce7;
+  --vermelho: #dc2626;
+  --vermelho-claro: #fee2e2;
+  --cinza-texto: #666;
+  --cinza-claro: #94a3b8;
+  --cinza-borda: #ddd;
+  --fundo: #f3f4f6;
+  --branco: #ffffff;
+}
+
+/* ---------- BASE ---------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  display: flex;
+  background: var(--fundo);
+}
+
+.main {
+  flex: 1;
+  padding: 20px;
+}
+
+/* Subtítulo do topo das páginas */
+.subtitulo {
+  color: var(--cinza-texto);
+}
+
+/* Texto vermelho - ex: "0 em atraso" */
+.texto-atrasado {
+  color: var(--vermelho);
+}
+
+/* Mensagem de erro do formulário */
+.msg-form {
+  font-size: 13px;
+  color: var(--vermelho);
+  margin-top: 8px;
+}
+
+/* Texto "Nenhum aluno / plano encontrado" */
+.texto-vazio {
+  font-size: 13px;
+  color: var(--cinza-texto);
+  margin-top: 15px;
+  display: none;
+}
+
+/* CPF na lista de alunos */
+.cpf-texto {
+  color: #888;
+}
+
+/* ---------- SIDEBAR / MENU LATERAL ---------- */
+.sidebar {
+  width: 230px;
+  background: var(--verde-escuro);
+  color: white;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.sidebar h1 {
+  font-size: 22px;
+  margin-bottom: 30px;
+}
+
+.sidebar a {
+  display: block;
+  color: white;
+  text-decoration: none;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 5px;
+}
+
+.sidebar a.ativo,
+.sidebar a:hover {
+  background: #166534;
+}
+
+/* ---------- TOPO DA PÁGINA ---------- */
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+/* Campo de pesquisa */
+.topo input {
+  width: 320px;
+  padding: 11px 16px;
+  border-radius: 25px;
+  border: 1px solid #e2e8f0;
+  background: white;
+  font-size: 14px;
+  outline: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.topo input::placeholder {
+  color: var(--cinza-claro);
+}
+
+.topo input:focus {
+  border-color: var(--verde);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+}
+
+/* ---------- BOTÕES ---------- */
+.btn,
+.btn-novo,
+.btn-save {
+  background: var(--verde);
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+/* Botão secundário / Cancelar */
+.btn-cinza,
+.btn-cancel {
+  background: #eee;
+  color: #333;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* ---------- BADGES / STATUS ---------- */
+.badge {
+  background: var(--verde-claro);
+  color: var(--verde-escuro);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+/* Status Pendente - Pagamentos */
+.badge-pendente {
+  background: #fef9c3;
+  color: #854d0e;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* Status Atrasado - Pagamentos */
+.badge-atrasado {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* Status - Dashboard */
+.badge-cinza {
+  background: #eee;
+  color: var(--cinza-texto);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+/* Status Ativo - Alunos */
+.badge-ativo {
+  background: var(--verde-claro);
+  color: var(--verde-escuro);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+/* Status Sem plano - Alunos */
+.badge-sem {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+/* ---------- TABELAS ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 12px;
+  text-align: left;
+  font-size: 14px;
+  border-bottom: 1px solid #eee;
+}
+
+th {
+  background: #f8fafc;
+  color: #555;
+}
+
+.box {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+/* Tabela - Pagamentos */
+.box table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--cinza-claro);
+  padding: 14px 12px;
+}
+
+.box table td {
+  padding: 14px 12px;
+  color: #334155;
+}
+
+.box table tbody tr:hover {
+  background: #f8fafc;
+}
+
+/* ---------- CARDS ---------- */
+.cards {
+  display: flex;
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.card {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  flex: 1;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.card small {
+  font-size: 13px;
+  color: var(--cinza-texto);
+}
+
+.card h2 {
+  font-size: 22px;
+  margin: 8px 0;
+}
+
+.card span {
+  font-size: 13px;
+  color: var(--cinza-texto);
+}
+
+/* Cards - Pagamentos */
+.cards .card {
+  border: 1px solid #eef2f7;
+  border-top: 3px solid var(--verde);
+  padding: 18px 20px;
+}
+
+.cards .card small {
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--cinza-claro);
+}
+
+.cards .card h2 {
+  font-size: 26px;
+  color: #1e293b;
+  margin: 10px 0 4px 0;
+}
+
+.cards .card span {
+  font-size: 12px;
+  color: var(--cinza-claro);
+}
+
+/* Dashboard */
+.dashboard .card {
+  padding: 20px;
+}
+
+.dashboard .card h2 {
+  font-size: 32px;
+}
+
+.dashboard .card span {
+  color: var(--verde);
+  font-weight: bold;
+}
+
+/* Seção inferior - Dashboard */
+.baixo {
+  display: flex;
+  gap: 15px;
+}
+
+.baixo .box {
+  flex: 1;
+  padding: 20px;
+}
+
+/* Texto da receita - Dashboard */
+.texto-receita {
+  font-size: 13px;
+  color: var(--cinza-texto);
+  margin-top: 8px;
+}
+
+/* Gráfico de barras - Dashboard */
+.barra {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  height: 150px;
+  margin-top: 15px;
+}
+
+.barra div {
+  flex: 1;
+  background: var(--verde);
+  border-radius: 8px 8px 0 0;
+  text-align: center;
+  color: white;
+  font-size: 12px;
+  padding-top: 8px;
+}
+
+/* Barra vazia - quando não tem dados */
+.barra-vazia {
+  height: 5%;
+  background: #ddd;
+  color: var(--cinza-texto);
+}
+
+/* ---------- ALUNOS ---------- */
+.btn-editar {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+/* ---------- PAGAMENTOS ---------- */
+.btn-acao {
+  border: none;
+  padding: 9px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+  margin-right: 5px;
+  transition: all 0.25s ease;
+}
+
+/* Dar Baixa */
+.btn-acao.verde {
+  background: var(--verde);
+  color: white;
+  box-shadow: 0 2px 5px rgba(22, 163, 74, 0.25);
+}
+
+.btn-acao.verde:hover {
+  background: var(--verde-escuro);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(22, 163, 74, 0.35);
+}
+
+.btn-acao.verde:active {
+  transform: translateY(0);
+}
+
+/* Excluir */
+.btn-acao.laranja {
+  background: white;
+  color: var(--vermelho);
+  border: 1px solid var(--vermelho);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+}
+
+.btn-acao.laranja:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #b91c1c;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(220, 38, 38, 0.25);
+}
+
+.btn-acao.laranja:active {
+  transform: translateY(0);
+}
+
+/* Estornar */
+.btn-acao.cinza {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.btn-acao.cinza:hover {
+  background: #e2e8f0;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+}
+
+.btn-acao.cinza:active {
+  transform: translateY(0);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+.info-plano {
+  font-size: 13px;
+  color: var(--verde-escuro);
+}
+
+/* ---------- PLANOS ---------- */
+.planos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.plano {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.plano h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.plano h2 {
+  font-size: 28px;
+  color: var(--verde-escuro);
+  margin: 8px 0;
+}
+
+.plano p {
+  font-size: 13px;
+  color: var(--cinza-texto);
+}
+
+/* Valor por dia - Planos */
+.valor-dia {
+  margin-top: 6px;
+}
+
+.btn-vermelho {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+  border: none;
+  padding: 7px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+/* ---------- FORMULÁRIO - ALUNOS / PLANOS ---------- */
+.form {
+  display: none;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+.form-grid label {
+  font-size: 13px;
+  color: #555;
+}
+
+.form-grid input,
+.form-grid select {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 8px;
+  margin-top: 4px;
+}
+
+.form-botoes {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------- MODAL - PAGAMENTOS ---------- */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  justify-content: center;
+  align-items: center;
+}
+
+.modal.open {
+  display: flex;
+}
+
+.modal-box {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-box .sub {
+  font-size: 13px;
+  color: var(--cinza-texto);
+}
+
+.modal-box label {
+  font-size: 13px;
+  color: #555;
+  margin-top: 6px;
+}
+
+.modal-box input,
+.modal-box select {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 8px;
+}
+
+/* ---------- CHAT VITA ---------- */
+#vita-botao {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #22c55e;
+  color: white;
+  padding: 15px 18px;
+  border-radius: 50px;
+  cursor: pointer;
+  font-weight: bold;
+  border: none;
+  font-size: 18px;
+}
+
+#vita-box {
+  display: none;
+  position: fixed;
+  bottom: 80px;
+  right: 20px;
+  width: 300px;
+  background: white;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+}
+
+#vita-mensagens {
+  height: 200px;
+  overflow-y: auto;
+  padding: 10px 0;
+  color: #333;
+  font-size: 13px;
+}
+
+/* Cabeçalho da Vita */
+.vita-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vita-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.vita-nome {
+  font-size: 14px;
+}
+
+.vita-status {
+  color: var(--verde);
+  font-size: 11px;
+}
+
+/* Input e botão da Vita */
+.vita-input {
+  width: 68%;
+  padding: 7px;
+  font-size: 13px;
+}
+
+.vita-btn-enviar {
+  padding: 7px;
+  background: var(--verde);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+}

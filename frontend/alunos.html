@@ -3,36 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <title>GymControl - Alunos</title>
-
-<!-- VITA | Alunos | Banco: vita_db | API: http://127.0.0.1:8000 -->
-
-<style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-  body{display:flex;background:#f3f4f6}
-  .sidebar{width:230px;background:#15803d;color:white;min-height:100vh;padding:20px}
-  .sidebar h1{font-size:22px;margin-bottom:30px}
-  .sidebar a{display:block;color:white;text-decoration:none;padding:10px;border-radius:8px;margin-bottom:5px}
-  .sidebar a.ativo,.sidebar a:hover{background:#166534}
-  .main{flex:1;padding:20px}
-  .topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-  .topo input{padding:10px;border-radius:20px;border:1px solid #ddd;width:350px}
-  .btn{background:#16a34a;color:white;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:14px}
-  .btn-editar{background:#dbeafe;color:#1d4ed8;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px}
-  .btn-cinza{background:#eee;color:#333;border:none;padding:10px 18px;border-radius:8px;cursor:pointer}
-  table{width:100%;background:white;border-collapse:collapse;border-radius:12px;overflow:hidden;box-shadow:0 2px 5px rgba(0,0,0,.05);margin-top:15px}
-  th,td{padding:12px;text-align:left;font-size:13px;border-bottom:1px solid #eee}
-  th{color:#666}
-  .badge{padding:4px 10px;border-radius:20px;font-size:12px}
-  .badge-ativo{background:#dcfce7;color:#15803d}
-  .badge-sem{background:#fee2e2;color:#dc2626}
-  .form{display:none;background:white;padding:20px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 5px rgba(0,0,0,.05)}
-  .form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-  .form-grid label{font-size:13px;color:#555}
-  .form-grid input,.form-grid select{width:100%;padding:9px;border:1px solid #ddd;border-radius:8px;margin-top:4px}
-  .form-botoes{margin-top:12px;display:flex;gap:10px}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+  <!-- VITA | Alunos | Banco: vita_db | API: http://127.0.0.1:8000 -->
 <div class="sidebar">
   <h1>🏋️ GymControl</h1>
   <a href="dashboard.html">📊 Dashboard</a>
@@ -45,7 +20,7 @@
 </div>
 <div class="main">
   <div class="topo">
-    <div><h2>Alunos</h2><p style="color:#666" id="subtitulo">...</p></div>
+    <div><h2>Alunos</h2><p class="subtitulo" id="subtitulo">...</p></div>
     <input id="pesquisa" placeholder="🔍 Pesquisar aluno..." oninput="filtrar()">
   </div>
   <button class="btn" onclick="abrirFormNovo()">+ Cadastrar Novo Aluno</button>
@@ -68,14 +43,14 @@
       <button class="btn" onclick="salvarAluno()">Salvar</button>
       <button class="btn-cinza" onclick="fecharForm()">Cancelar</button>
     </div>
-    <p id="msg-form" style="font-size:13px;color:#dc2626;margin-top:8px"></p>
+    <p id="msg-form" class="msg-form"></p>
   </div>
 
   <table>
     <thead><tr><th>Aluno</th><th>Telefone</th><th>Plano</th><th>Início</th><th>Status</th><th></th></tr></thead>
     <tbody id="lista-alunos"></tbody>
   </table>
-  <p id="vazio" style="font-size:13px;color:#666;margin-top:15px;display:none">Nenhum aluno encontrado.</p>
+  <p id="vazio" class="texto-vazio">Nenhum aluno encontrado.</p>
 </div>
 <script>
 const API_BASE = "http://127.0.0.1:8000";
@@ -139,7 +114,7 @@ function renderizar(lista){
   document.getElementById('vazio').style.display = lista.length === 0 ? 'block' : 'none';
   document.getElementById('lista-alunos').innerHTML = lista.map(a=>`
     <tr>
-      <td><b>${a.nome}</b><br><span style="color:#888">${a.cpf || ''}</span></td>
+      <td><b>${a.nome}</b><br><span class="cpf-texto">${a.cpf || ''}</span></td>
       <td>${a.telefone || ''}</td>
       <td>${nomePlano(a.plano_id)}</td>
       <td>${a.data_inicio ? new Date(a.data_inicio).toLocaleDateString('pt-BR') : '—'}</td>
