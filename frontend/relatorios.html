@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GymControl - Relatórios</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <h1>🏋️ GymControl</h1>
+  <a href="dashboard.html">📊 Dashboard</a>
+  <a href="alunos.html">👥 Alunos</a>
+  <a href="pagamentos.html">💳 Pagamentos</a>
+  <a href="planos.html">📋 Planos</a>
+  <a href="#" class="ativo">📈 Relatórios</a>
+  <a href="mensagens.html">💬 Mensagens</a>
+  <a href="configuracoes.html">⚙️ Configurações</a>
+</div>
+
+<div class="main">
+  <div class="topo">
+    <div><h2>Relatórios</h2><p class="subtitulo">Visão geral da academia</p></div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><small>Total de Alunos</small><h2 id="total-alunos">...</h2><span id="info-alunos"></span></div>
+    <div class="card"><small>Recebido no Mês</small><h2 id="total-mes">...</h2><span id="info-mes"></span></div>
+    <div class="card"><small>Total Recebido</small><h2 id="total-geral">...</h2><span id="info-geral"></span></div>
+    <div class="card"><small>Total Pendente</small><h2 id="total-pendente">...</h2><span id="info-pendente" class="texto-atrasado"></span></div>
+  </div>
+
+  <div class="baixo">
+    <div class="box">
+      <h3>Alunos por Plano</h3>
+      <table><thead><tr><th>Plano</th><th>Qtd Alunos</th></tr></thead><tbody id="lista-planos"></tbody></table>
+    </div>
+    <div class="box">
+      <h3>Pagamentos</h3>
+      <p id="texto-pagamentos" class="texto-receita"></p>
+    </div>
+  </div>
+</div>
+
+<button id="vita-botao" onclick="abrirVita()">💬</button>
+
+<div id="vita-box">
+  <div class="vita-header">
+    <img src="vita.jpeg" class="vita-avatar" alt="Vita">
+    <div><b class="vita-nome">Vita</b><br><small class="vita-status">● Online</small></div>
+  </div>
+  <div id="vita-mensagens"><div><b>Vita:</b> Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!</div></div>
+  <input id="vita-input" class="vita-input" placeholder="Pergunte algo...">
+  <button onclick="enviarVita()" class="vita-btn-enviar">Enviar</button>
+</div>
+
+<script src="js/relatorios.js"></script>
+<script src="js/vita.js"></script>
+</body>
+</html>

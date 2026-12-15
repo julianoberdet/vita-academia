@@ -52,6 +52,21 @@
   </table>
   <p id="vazio" class="texto-vazio">Nenhum aluno encontrado.</p>
 </div>
+
+<!-- Chat da Vita -->
+<button id="vita-botao" onclick="abrirVita()">💬</button>
+
+<div id="vita-box">
+  <div class="vita-header">
+    <img src="vita.jpeg" class="vita-avatar" alt="Vita">
+    <div><b class="vita-nome">Vita</b><br><small class="vita-status">● Online</small></div>
+  </div>
+  <div id="vita-mensagens"><div><b>Vita:</b> Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!</div></div>
+  <input id="vita-input" class="vita-input" placeholder="Pergunte algo...">
+  <button onclick="enviarVita()" class="vita-btn-enviar">Enviar</button>
+</div>
+
 <script src="js/alunos.js"></script>
+<script src="js/vita.js"></script>
 </body>
 </html>

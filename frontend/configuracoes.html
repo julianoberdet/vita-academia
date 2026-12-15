@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GymControl - Configurações</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <h1>🏋️ GymControl</h1>
+  <a href="dashboard.html">📊 Dashboard</a>
+  <a href="alunos.html">👥 Alunos</a>
+  <a href="pagamentos.html">💳 Pagamentos</a>
+  <a href="planos.html">📋 Planos</a>
+  <a href="relatorios.html">📈 Relatórios</a>
+  <a href="mensagens.html">💬 Mensagens</a>
+  <a href="#" class="ativo">⚙️ Configurações</a>
+</div>
+
+<div class="main">
+  <div class="topo">
+    <div><h2>Configurações</h2><p class="subtitulo">Dados da sua academia</p></div>
+  </div>
+
+  <div class="form" style="display:block">
+    <h3>🏋️ Minha Academia</h3>
+    <div class="form-grid">
+      <div><label>Nome da Academia</label><input id="cfg-nome" placeholder="Ex: GymControl"></div>
+      <div><label>Telefone / WhatsApp</label><input id="cfg-telefone" placeholder="Ex: (53) 99999-9999"></div>
+      <div><label>E-mail</label><input id="cfg-email" placeholder="Ex: contato@academia.com"></div>
+      <div><label>Endereço</label><input id="cfg-endereco" placeholder="Ex: Rua das Flores, 123 - Pelotas"></div>
+    </div>
+    <div class="form-botoes">
+      <button class="btn" onclick="salvarConfig()">💾 Salvar</button>
+    </div>
+    <p id="msg-config" class="msg-form"></p>
+  </div>
+
+  <div class="box">
+    <h3>ℹ️ Sobre o sistema</h3>
+    <p><b>Sistema:</b> GymControl + Vita</p>
+    <p><b>Banco:</b> vita_db</p>
+    <p><b>API:</b> http://127.0.0.1:8000</p>
+    <p><b>Versão:</b> 1.0 - Pelotas/RS</p>
+    <p id="info-banco">Carregando dados...</p>
+  </div>
+</div>
+
+<button id="vita-botao" onclick="abrirVita()">💬</button>
+
+<div id="vita-box">
+  <div class="vita-header">
+    <img src="vita.jpeg" class="vita-avatar" alt="Vita">
+    <div><b class="vita-nome">Vita</b><br><small class="vita-status">● Online</small></div>
+  </div>
+  <div id="vita-mensagens"><div><b>Vita:</b> Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!</div></div>
+  <input id="vita-input" class="vita-input" placeholder="Pergunte algo...">
+  <button onclick="enviarVita()" class="vita-btn-enviar">Enviar</button>
+</div>
+
+<script src="js/configuracoes.js"></script>
+<script src="js/vita.js"></script>
+</body>
+</html>

@@ -1,11 +1,14 @@
 import os
 from dotenv import load_dotenv
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
 from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate
+from pydantic import BaseModel
+from app.vita import responder_vita
+
 
 load_dotenv()
 
@@ -66,6 +69,17 @@ def atualizar_aluno(aluno_id: int, aluno: AlunoCreate, db: Session = Depends(get
     ), {**aluno.model_dump(), "id": aluno_id})
     db.commit()
     return {"mensagem": "Aluno atualizado!"}
+
+
+@app.delete("/alunos/{aluno_id}")
+def excluir_aluno(aluno_id: int, db: Session = Depends(get_db)):
+    # Apaga primeiro os pagamentos desse aluno
+    db.execute(text("DELETE FROM pagamentos WHERE aluno_id = :id"), {"id": aluno_id})
+    # Agora apaga o aluno
+    db.execute(text("DELETE FROM alunos WHERE id = :id"), {"id": aluno_id})
+    db.commit()
+    return {"ok": True}
+
 
 @app.get("/pagamentos")
 def listar_pagamentos(db: Session = Depends(get_db)):
@@ -220,4 +234,14 @@ def relatorios(db: Session = Depends(get_db)):
 def relatorios_api(db: Session = Depends(get_db)):
     return relatorios(db)
 
+
+class VitaPergunta(BaseModel):
+    pergunta: str
+
+@app.post("/vita")
+def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db)):
+    resposta = responder_vita(dados.pergunta, db)
+    return {"resposta": resposta}
+
+    
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")

@@ -64,7 +64,10 @@ function renderizar(lista){
       <td>${nomePlano(a.plano_id)}</td>
       <td>${a.data_inicio ? new Date(a.data_inicio).toLocaleDateString('pt-BR') : '—'}</td>
       <td><span class="badge ${a.plano_id ? 'badge-ativo' : 'badge-sem'}">${a.status || (a.plano_id ? 'Ativo' : 'Sem plano')}</span></td>
-      <td><button class="btn-editar" onclick="editarAluno(${a.id})">✏️ Editar</button></td>
+      <td>
+        <button class="btn-editar" onclick="editarAluno(${a.id})">✏️ Editar</button>
+        <button class="btn-excluir" onclick="excluirAluno(${a.id}, '${a.nome}')" style="background:#ff4444; color:white; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; margin-left:5px"> Excluir</button>
+      </td>
     </tr>
   `).join('');
 }
@@ -96,4 +99,14 @@ async function salvarAluno(){
   fecharForm();
   carregar();
 }
+
+async function excluirAluno(id, nome){
+  if(!confirm(`Tem certeza que quer excluir ${nome}? Vai apagar os pagamentos dele também!`)){
+    return;
+  }
+  await fetch(`${API_BASE}/alunos/${id}`, { method: 'DELETE' });
+  alert('Aluno excluído!');
+  carregar();
+}
+
 carregar();

@@ -11,15 +11,6 @@ function abrirModal() {
 }
 function fecharModal() { document.getElementById('modal').classList.remove('open'); }
 
-// Abrir / fechar chat da Vita
-function abrirVita(){
-  let v = document.getElementById('vita-box');
-  v.style.display = v.style.display == 'none' || v.style.display == '' ? 'block' : 'none';
-}
-document.getElementById('vita-input').addEventListener('keydown', function(e){
-  if(e.key === 'Enter'){ enviarVita(); }
-});
-
 // Carrega alunos e pagamentos da API
 async function carregar() {
   const resAlunos = await fetch(`${API_BASE}/alunos`);
@@ -152,30 +143,3 @@ async function excluirPagamento(id) {
   if (res.ok) { carregar(); } else { alert('Falta DELETE /pagamentos/{id} no main.py'); }
 }
 carregar();
-
-// Vita - responde sobre alunos, recebidos e quem está devendo
-async function enviarVita(){
-  let input=document.getElementById('vita-input');
-  let box=document.getElementById('vita-mensagens');
-  let texto=input.value.trim(); if(!texto) return;
-  box.innerHTML+=`<div><b>Você:</b> ${texto}</div>`; input.value='';
-  let t=texto.toLowerCase(); let resposta="Ainda estou aprendendo! Tenta 'quem está devendo?', 'quantos alunos tem?' ou 'quanto já recebeu?'";
-  if(t.includes("oi")||t.includes("ola")) resposta="Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!";
-  if(t.includes("quantos") && t.includes("aluno")){
-    let resumo = await fetch(`${API_BASE}/dashboard/resumo`).then(r=>r.json());
-    resposta = `Tem ${resumo.alunos_ativos} alunos cadastrados.`;
-  }
-  if(t.includes("quanto") && (t.includes("recebeu") || t.includes("recebido"))){
-    let resumo = await fetch(`${API_BASE}/dashboard/resumo`).then(r=>r.json());
-    resposta = `Já recebeu R$ ${Number(resumo.total_recebido).toFixed(2).replace('.', ',')}.`;
-  }
-  if(t.includes("devendo")||t.includes("pendente")){
-    let pags=await fetch(`${API_BASE}/pagamentos`).then(r=>r.json());
-    let alunos=await fetch(`${API_BASE}/alunos`).then(r=>r.json());
-    let mapa={}; alunos.forEach(a=>mapa[a.id]=a.nome);
-    let dev=pags.filter(p=>p.situacao=="pendente");
-    resposta=dev.length==0?"Ninguém está devendo! Todo mundo em dia!":`Quem está devendo: ${dev.map(p=>mapa[p.aluno_id] || ('Aluno ' + p.aluno_id)).join(', ')}`;
-  }
-  box.innerHTML+=`<div><b>Vita:</b> ${resposta}</div>`;
-  box.scrollTop=box.scrollHeight;
-}

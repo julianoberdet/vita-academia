@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GymControl - Mensagens</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="sidebar">
+  <h1>🏋️ GymControl</h1>
+  <a href="dashboard.html">📊 Dashboard</a>
+  <a href="alunos.html">👥 Alunos</a>
+  <a href="pagamentos.html">💳 Pagamentos</a>
+  <a href="planos.html">📋 Planos</a>
+  <a href="relatorios.html">📈 Relatórios</a>
+  <a href="#" class="ativo">💬 Mensagens</a>
+  <a href="configuracoes.html">⚙️ Configurações</a>
+</div>
+
+<div class="main">
+  <div class="topo">
+    <div><h2>Mensagens</h2><p class="subtitulo">Cobrança de quem está devendo</p></div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><small>Devendo</small><h2 id="total-devendo">...</h2><span id="info-devendo"></span></div>
+    <div class="card"><small>Valor Pendente</small><h2 id="total-pendente">...</h2><span>em aberto</span></div>
+  </div>
+
+  <div class="box">
+    <h3>Alunos em atraso / pendente</h3>
+    <div id="lista-mensagens"></div>
+    <p id="vazio" class="texto-vazio">Ninguém devendo! Todo mundo em dia! 🎉</p>
+  </div>
+</div>
+
+<button id="vita-botao" onclick="abrirVita()">💬</button>
+
+<div id="vita-box">
+  <div class="vita-header">
+    <img src="vita.jpeg" class="vita-avatar" alt="Vita">
+    <div><b class="vita-nome">Vita</b><br><small class="vita-status">● Online</small></div>
+  </div>
+  <div id="vita-mensagens"><div><b>Vita:</b> Oi! Tudo bem? Pergunta 'quem está devendo?' que eu te falo!</div></div>
+  <input id="vita-input" class="vita-input" placeholder="Pergunte algo...">
+  <button onclick="enviarVita()" class="vita-btn-enviar">Enviar</button>
+</div>
+
+<script src="js/mensagens.js"></script>
+<script src="js/vita.js"></script>
+</body>
+</html>
