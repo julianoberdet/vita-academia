@@ -10,21 +10,49 @@
   <!-- VITA | Dashboard | Banco: vita_db | API: http://127.0.0.1:8000 (app/main.py) -->
 
 <div class="sidebar">
-  <h1>🏋️ GymControl</h1>
-  <a href="#" class="ativo">📊 Dashboard</a>
-  <a href="alunos.html">👥 Alunos</a>
-  <a href="pagamentos.html">💳 Pagamentos</a>
-  <a href="planos.html">📋 Planos</a>
-  <a href="relatorios.html">📈 Relatórios</a>
-  <a href="mensagens.html">💬 Mensagens</a>
-  <a href="configuracoes.html">⚙️ Configurações</a>
+    <div style="padding: 24px 20px 10px;">
+  <span style="font-weight:800; font-size:24px; color:white; letter-spacing:0.5px;">GymControl</span>
+  <div style="width:36px; height:4px; border-radius:99px; margin-top:6px;"></div>
+</div>
+
+    <a href="dashboard.html" class="ativo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+    </a>
+    <a href="alunos.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.5M17.5 14.8c2 .8 3 2.5 3 5.2"/></svg>
+        Alunos
+    </a>
+    <a href="pagamentos.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+        Pagamentos
+    </a>
+    <a href="planos.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+        Planos
+    </a>
+    <a href="relatorios.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-5 3 3 5-6"/></svg>
+        Relatórios
+    </a>
+    <a href="mensagens.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M8 11h8M8 14h5"/></svg>
+        Mensagens
+    </a>
+    <a href="configuracoes.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Configurações
+    </a>
 </div>
 
 <div class="main dashboard">
   <div class="topo">
-    <div><h2>Dashboard</h2><p class="subtitulo">Bem-vindo de volta</p></div>
-    <input placeholder="🔍 Pesquisar alunos...">
-  </div>
+    <div>
+        <h1>Dashboard</h1>
+        <p class="subtitulo" id="saudacao">Bem-vindo de volta!</p>
+    </div>
+    <input type="text" placeholder="Pesquisar aluno...">
+</div>
 
   <!-- Cards preenchidos via API, sem valores fixos -->
   <div class="cards">

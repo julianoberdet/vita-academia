@@ -652,3 +652,81 @@ th {
   border-radius: 6px;
   font-size: 13px;
 }
+
+
+/* Sidebar com ícones SVG - sem emoji */
+.sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.sidebar a svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    stroke: #a7f3d0;
+}
+.sidebar a.ativo svg { stroke: #34d399; }
+
+/* TABLET - até 900px */
+@media (max-width: 900px) {
+    .sidebar { width: 200px; padding: 16px 12px; }
+    .sidebar h1 { font-size: 19px; }
+    .planos { grid-template-columns: repeat(2, 1fr); }
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .cards { flex-wrap: wrap; }
+    .cards .card { min-width: 45%; }
+    .baixo { flex-direction: column; }
+    .topo input { width: 240px; }
+}
+
+/* CELULAR - até 600px */
+@media (max-width: 600px) {
+    body { flex-direction: column; }
+    .sidebar {
+        width: 100%;
+        min-height: auto;
+        padding: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+    .sidebar h1 { width: 100%; margin-bottom: 8px; font-size: 18px; }
+    .sidebar a { margin-bottom: 0; padding: 8px 10px; font-size: 13px; flex: 1 1 auto; justify-content: center; }
+
+    .main { padding: 12px; }
+    .topo { flex-direction: column; align-items: stretch; gap: 10px; }
+    .topo input { width: 100%; }
+
+    .cards { flex-direction: column; }
+    .cards .card { min-width: 100%; }
+
+    .planos { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .baixo { flex-direction: column; }
+
+    /* Tabela com rolagem lateral no celular, sem quebrar */
+    .box { overflow-x: auto; }
+    .box table { min-width: 550px; }
+
+    .barra { gap: 6px; height: 120px; }
+    .modal-box { width: 92%; max-width: 400px; }
+
+    #vita-box { width: calc(100% - 24px); right: 12px; left: 12px; }
+}
+
+.sidebar a { display: flex; align-items: center; gap: 10px; }
+.sidebar a svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+.logo { display: flex; align-items: center; gap: 10px; margin-bottom: 25px; }
+.logo h1 { margin: 0; font-size: 22px; color: white; }
+.logo-icone {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.logo-icone svg { width: 22px; height: 22px; }
+.sidebar a.ativo { background: rgba(255,255,255,0.15); border-radius: 10px; }
