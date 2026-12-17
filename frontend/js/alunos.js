@@ -1,4 +1,5 @@
 const API_BASE = "http://127.0.0.1:8000";
+
 let todosAlunos = [];
 let todosPlanos = [];
 let editandoId = null; // null = criando novo, número = editando esse id
@@ -39,12 +40,12 @@ function editarAluno(id){
 }
 
 async function carregar(){
-  todosPlanos = await fetch(`${API_BASE}/planos`).then(r=>r.json());
+  todosPlanos = await fetch(`${API_BASE}/planos`, { headers: headersAuth() }).then(r=>r.json());
   // Preenche o select de planos: id = valor, nome = texto
   document.getElementById('f-plano').innerHTML = '<option value="">Sem plano</option>' +
     todosPlanos.map(p=>`<option value="${p.id}">${p.nome} - R$ ${Number(p.valor).toFixed(2).replace('.', ',')}</option>`).join('');
 
-  todosAlunos = await fetch(`${API_BASE}/alunos`).then(r=>r.json());
+  todosAlunos = await fetch(`${API_BASE}/alunos`, { headers: headersAuth() }).then(r=>r.json());
   document.getElementById('subtitulo').innerText = todosAlunos.length + ' aluno(s) cadastrados';
   renderizar(todosAlunos);
 }
@@ -59,7 +60,7 @@ function renderizar(lista){
   document.getElementById('vazio').style.display = lista.length === 0 ? 'block' : 'none';
   document.getElementById('lista-alunos').innerHTML = lista.map(a=>`
     <tr>
-      <td><b>${a.nome}</b><br><span class="cpf-texto">${a.cpf || ''}</span></td>
+      <td><div class="celula-aluno">${avatarHTML(a.nome)}<div><b>${a.nome}</b><br><span class="cpf-texto">${a.cpf || ''}</span></div></div></td>
       <td>${a.telefone || ''}</td>
       <td>${nomePlano(a.plano_id)}</td>
       <td>${a.data_inicio ? new Date(a.data_inicio).toLocaleDateString('pt-BR') : '—'}</td>
@@ -94,7 +95,7 @@ async function salvarAluno(){
   // Se editandoId tem número = PUT (editar), se é null = POST (criar novo)
   let url = editandoId ? `${API_BASE}/alunos/${editandoId}` : `${API_BASE}/alunos`;
   let metodo = editandoId ? 'PUT' : 'POST';
-  let r = await fetch(url, { method: metodo, headers: {'Content-Type':'application/json'}, body: JSON.stringify(dados) });
+  let r = await fetch(url, { method: metodo, headers: headersAuth({'Content-Type':'application/json'}), body: JSON.stringify(dados) });
   if(!r.ok){ document.getElementById('msg-form').innerText = 'Erro ao salvar. Tente de novo.'; return; }
   fecharForm();
   carregar();
@@ -104,7 +105,7 @@ async function excluirAluno(id, nome){
   if(!confirm(`Tem certeza que quer excluir ${nome}? Vai apagar os pagamentos dele também!`)){
     return;
   }
-  await fetch(`${API_BASE}/alunos/${id}`, { method: 'DELETE' });
+  await fetch(`${API_BASE}/alunos/${id}`, { method: 'DELETE', headers: headersAuth() });
   alert('Aluno excluído!');
   carregar();
 }

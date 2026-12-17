@@ -2,10 +2,10 @@ const API_BASE = "http://127.0.0.1:8000";
 
 // Carrega cards, alunos, planos e receita a partir da API
 async function carregar(){
-  let resumo = await fetch(`${API_BASE}/dashboard/resumo`).then(r=>r.json());
-  let a = await fetch(`${API_BASE}/alunos`).then(r=>r.json());
-  let planos = await fetch(`${API_BASE}/planos`).then(r=>r.json());
-  let pags = await fetch(`${API_BASE}/pagamentos`).then(r=>r.json());
+  let resumo = await fetch(`${API_BASE}/dashboard/resumo`, { headers: headersAuth() }).then(r=>r.json());
+  let a = await fetch(`${API_BASE}/alunos`, { headers: headersAuth() }).then(r=>r.json());
+  let planos = await fetch(`${API_BASE}/planos`, { headers: headersAuth() }).then(r=>r.json());
+  let pags = await fetch(`${API_BASE}/pagamentos`, { headers: headersAuth() }).then(r=>r.json());
 
   // Cards
   document.getElementById('total-alunos').innerText = resumo.alunos_ativos;
@@ -22,7 +22,7 @@ async function carregar(){
   document.getElementById('lista-alunos').innerHTML = a.map(x=>{
     let nomePlano = x.plano_id ? (mapaPlano[x.plano_id] || 'Plano ' + x.plano_id) : 'Sem plano';
     let badge = x.plano_id ? '<span class="badge">Ativo</span>' : '<span class="badge-cinza">Sem plano</span>';
-    return `<tr><td>${x.nome}</td><td>${nomePlano}</td><td>${badge}</td></tr>`;
+    return `<tr><td><div class="celula-aluno">${avatarHTML(x.nome)}${x.nome}</div></td><td>${nomePlano}</td><td>${badge}</td></tr>`;
   }).join('');
 
   // Receita: apenas situacao='pago' (minúsculo), agrupado por mês de data_pagamento

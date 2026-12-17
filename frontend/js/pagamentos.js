@@ -13,7 +13,7 @@ function fecharModal() { document.getElementById('modal').classList.remove('open
 
 // Carrega alunos e pagamentos da API
 async function carregar() {
-  const resAlunos = await fetch(`${API_BASE}/alunos`);
+  const resAlunos = await fetch(`${API_BASE}/alunos`, { headers: headersAuth() });
   listaAlunos = await resAlunos.json();
   const select = document.getElementById('selectAluno');
   select.innerHTML = '<option value="">Selecione o aluno...</option>';
@@ -23,7 +23,7 @@ async function carregar() {
     opt.textContent = a.nome + (a.plano_nome ? ' - ' + a.plano_nome : '');
     select.appendChild(opt);
   });
-  const resPag = await fetch(`${API_BASE}/pagamentos`);
+  const resPag = await fetch(`${API_BASE}/pagamentos`, { headers: headersAuth() });
   listaPagamentos = await resPag.json();
   renderPagamentos(listaPagamentos);
 }
@@ -54,7 +54,7 @@ function renderPagamentos(pags) {
     } else {
       badge = `<span class="badge-pendente">pendente</span>`;
     }
-    tr.innerHTML = `<td>${p.aluno_nome || '-'}</td><td>R$ ${Number(p.valor).toFixed(2).replace('.', ',')}</td><td>${vencBR}</td><td>${badge}</td><td>${acao}</td>`;
+    tr.innerHTML = `<td><div class="celula-aluno">${avatarHTML(p.aluno_nome)}${p.aluno_nome || '-'}</div></td><td>R$ ${Number(p.valor).toFixed(2).replace('.', ',')}</td><td>${vencBR}</td><td>${badge}</td><td>${acao}</td>`;
     tbody.appendChild(tr);
     if (p.situacao === 'pago') { totalRecebido += Number(p.valor); qtdPago++; }
     if (p.situacao === 'pendente' && venc && venc < hoje) { totalAtrasado += Number(p.valor); qtdAtrasado++; }
@@ -107,7 +107,7 @@ async function salvarPagamento() {
   if (!aluno_id || !valor) { alert('Escolha o aluno e o valor'); return; }
   const res = await fetch(`${API_BASE}/pagamentos`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: headersAuth({ "Content-Type": "application/json" }),
     body: JSON.stringify({ aluno_id, valor, data_vencimento, data_pagamento: null, situacao, descricao })
   });
   if (res.ok) { fecharModal(); carregar(); }
@@ -122,7 +122,7 @@ async function darBaixa(id) {
   if (!p) return;
   const res = await fetch(`${API_BASE}/pagamentos/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: headersAuth({ "Content-Type": "application/json" }),
     body: JSON.stringify({ aluno_id: p.aluno_id, valor: p.valor, data_vencimento: p.data_vencimento, data_pagamento: new Date().toISOString().split('T')[0], situacao: "pago", descricao: p.descricao })
   });
   if (res.ok) { carregar(); } else { alert('Falta PUT /pagamentos/{id} no main.py'); }
@@ -132,14 +132,14 @@ async function estornarPagamento(id) {
   if (!p) return;
   const res = await fetch(`${API_BASE}/pagamentos/${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: headersAuth({ "Content-Type": "application/json" }),
     body: JSON.stringify({ aluno_id: p.aluno_id, valor: p.valor, data_vencimento: p.data_vencimento, data_pagamento: null, situacao: "pendente", descricao: p.descricao })
   });
   if (res.ok) { carregar(); } else { alert('Falta PUT /pagamentos/{id} no main.py'); }
 }
 async function excluirPagamento(id) {
   if (!confirm('Excluir esse pagamento?')) return;
-  const res = await fetch(`${API_BASE}/pagamentos/${id}`, { method: "DELETE" });
+  const res = await fetch(`${API_BASE}/pagamentos/${id}`, { method: "DELETE", headers: headersAuth() });
   if (res.ok) { carregar(); } else { alert('Falta DELETE /pagamentos/{id} no main.py'); }
 }
 carregar();

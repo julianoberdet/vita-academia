@@ -5,10 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
-from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate
+from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest
 from pydantic import BaseModel
 from app.vita import responder_vita
-
+from app.auth import fazer_login, verificar_token
 
 load_dotenv()
 
@@ -21,7 +21,7 @@ app = FastAPI(title="GymControl - Vita")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -34,8 +34,21 @@ def get_db():
     finally:
         db.close()
 
+# === TRAVA DO ADMIN ===
+# Igual à trava do aluno, só que virada:
+# confere no banco se quem tá logado é admin mesmo
+def exigir_admin(db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):
+    usuario = db.execute(text(
+        "SELECT * FROM usuarios WHERE email = :email"
+    ), {"email": usuario_logado}).mappings().first()
+
+    if not usuario or usuario["tipo"] != "admin":
+        raise HTTPException(status_code=403, detail="Acesso só para administradores")
+
+    return usuario
+
 @app.get("/alunos")
-def listar_alunos(db: Session = Depends(get_db)):
+def listar_alunos(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     rows = db.execute(text("""
         SELECT a.*,
                p.nome as plano_nome,
@@ -51,7 +64,7 @@ def listar_alunos(db: Session = Depends(get_db)):
     return [dict(r) for r in rows]
 
 @app.post("/alunos")
-def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db)):
+def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text(
         "INSERT INTO alunos (nome, cpf, email, telefone, data_nascimento, data_inicio, plano_id, professor_id, status) "
         "VALUES (:nome, :cpf, :email, :telefone, :data_nascimento, :data_inicio, :plano_id, :professor_id, :status)"
@@ -60,7 +73,7 @@ def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db)):
     return {"mensagem": "Aluno criado com sucesso!"}
 
 @app.put("/alunos/{aluno_id}")
-def atualizar_aluno(aluno_id: int, aluno: AlunoCreate, db: Session = Depends(get_db)):
+def atualizar_aluno(aluno_id: int, aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text(
         "UPDATE alunos SET nome=:nome, cpf=:cpf, email=:email, telefone=:telefone, "
         "data_nascimento=:data_nascimento, data_inicio=:data_inicio, "
@@ -70,9 +83,8 @@ def atualizar_aluno(aluno_id: int, aluno: AlunoCreate, db: Session = Depends(get
     db.commit()
     return {"mensagem": "Aluno atualizado!"}
 
-
 @app.delete("/alunos/{aluno_id}")
-def excluir_aluno(aluno_id: int, db: Session = Depends(get_db)):
+def excluir_aluno(aluno_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     # Apaga primeiro os pagamentos desse aluno
     db.execute(text("DELETE FROM pagamentos WHERE aluno_id = :id"), {"id": aluno_id})
     # Agora apaga o aluno
@@ -80,9 +92,8 @@ def excluir_aluno(aluno_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"ok": True}
 
-
 @app.get("/pagamentos")
-def listar_pagamentos(db: Session = Depends(get_db)):
+def listar_pagamentos(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     rows = db.execute(text("""
         SELECT p.*, a.nome as aluno_nome
         FROM pagamentos p
@@ -92,7 +103,7 @@ def listar_pagamentos(db: Session = Depends(get_db)):
     return [dict(r) for r in rows]
 
 @app.post("/pagamentos")
-def criar_pagamento(pag: PagamentoCreate, db: Session = Depends(get_db)):
+def criar_pagamento(pag: PagamentoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text(
         "INSERT INTO pagamentos (aluno_id, valor, data_vencimento, data_pagamento, situacao, descricao) "
         "VALUES (:aluno_id, :valor, :data_vencimento, :data_pagamento, :situacao, :descricao)"
@@ -100,9 +111,8 @@ def criar_pagamento(pag: PagamentoCreate, db: Session = Depends(get_db)):
     db.commit()
     return {"mensagem": "Pagamento criado com sucesso!"}
 
-# NOVO - Faz o Dar Baixa / Estornar funcionar no pagamentos.html
 @app.put("/pagamentos/{pagamento_id}")
-def atualizar_pagamento(pagamento_id: int, pag: PagamentoCreate, db: Session = Depends(get_db)):
+def atualizar_pagamento(pagamento_id: int, pag: PagamentoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text(
         "UPDATE pagamentos SET aluno_id=:aluno_id, valor=:valor, data_vencimento=:data_vencimento, "
         "data_pagamento=:data_pagamento, situacao=:situacao, descricao=:descricao "
@@ -111,20 +121,19 @@ def atualizar_pagamento(pagamento_id: int, pag: PagamentoCreate, db: Session = D
     db.commit()
     return {"mensagem": "Pagamento atualizado!"}
 
-# NOVO - Faz o Excluir funcionar no pagamentos.html
 @app.delete("/pagamentos/{pagamento_id}")
-def excluir_pagamento(pagamento_id: int, db: Session = Depends(get_db)):
+def excluir_pagamento(pagamento_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text("DELETE FROM pagamentos WHERE id = :id"), {"id": pagamento_id})
     db.commit()
     return {"mensagem": "Pagamento excluído!"}
 
 @app.get("/planos")
-def listar_planos(db: Session = Depends(get_db)):
+def listar_planos(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     rows = db.execute(text("SELECT * FROM planos ORDER BY id")).mappings().all()
     return [dict(r) for r in rows]
 
 @app.post("/planos")
-def criar_plano(plano: PlanoCreate, db: Session = Depends(get_db)):
+def criar_plano(plano: PlanoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text(
         "INSERT INTO planos (nome, valor, duracao_dias) "
         "VALUES (:nome, :valor, :duracao_dias)"
@@ -133,78 +142,34 @@ def criar_plano(plano: PlanoCreate, db: Session = Depends(get_db)):
     return {"mensagem": "Plano criado com sucesso!"}
 
 @app.delete("/planos/{plano_id}")
-def excluir_plano(plano_id: int, db: Session = Depends(get_db)):
+def excluir_plano(plano_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text("DELETE FROM planos WHERE id = :id"), {"id": plano_id})
     db.commit()
     return {"mensagem": "Plano excluído!"}
 
+# === DASHBOARD - VERSÃO LIMPA - SÓ 1 ROTA ===
 def _resumo(db: Session):
-    total_alunos = db.execute(text("SELECT COUNT(*) FROM alunos")).scalar() or 0
     alunos_ativos = db.execute(text("SELECT COUNT(*) FROM alunos WHERE status='ativo'")).scalar() or 0
-    total_recebido = db.execute(text("SELECT COALESCE(SUM(valor),0) FROM pagamentos WHERE situacao='pago'")).scalar() or 0
     total_atrasado = db.execute(text("SELECT COALESCE(SUM(valor),0) FROM pagamentos WHERE situacao='pendente' AND data_vencimento < CURDATE()")).scalar() or 0
     total_pendente = db.execute(text("SELECT COALESCE(SUM(valor),0) FROM pagamentos WHERE situacao='pendente'")).scalar() or 0
+    total_recebido = db.execute(text("SELECT COALESCE(SUM(valor),0) FROM pagamentos WHERE situacao='pago'")).scalar() or 0
+    total_alunos = db.execute(text("SELECT COUNT(*) FROM alunos")).scalar() or 0
     qtd_venc_hoje = db.execute(text("SELECT COUNT(*) FROM pagamentos WHERE situacao='pendente' AND data_vencimento = CURDATE()")).scalar() or 0
-    valor_venc_hoje = db.execute(text("SELECT COALESCE(SUM(valor),0) FROM pagamentos WHERE situacao='pendente' AND data_vencimento = CURDATE()")).scalar() or 0
-    qtd_atrasado = db.execute(text("SELECT COUNT(*) FROM pagamentos WHERE situacao='pendente' AND data_vencimento < CURDATE()")).scalar() or 0
     return {
-        "total_alunos": int(total_alunos),
-        "totalAlunos": int(total_alunos),
-        "alunos": int(total_alunos),
-        "alunos_cadastrados": int(total_alunos),
-        "alunosCadastrados": int(total_alunos),
-        "total_cadastrados": int(total_alunos),
-        "total": int(total_alunos),
         "alunos_ativos": int(alunos_ativos),
-        "alunosAtivos": int(alunos_ativos),
-        "ativos": int(alunos_ativos),
-        "total_ativos": int(alunos_ativos),
-        "totalAtivos": int(alunos_ativos),
-        "total_recebido": float(total_recebido),
-        "totalRecebido": float(total_recebido),
-        "receita": float(total_recebido),
-        "total_pago": float(total_recebido),
-        "totalPago": float(total_recebido),
-        "total_atrasado": float(total_atrasado),
-        "totalAtrasado": float(total_atrasado),
-        "valor_em_atraso": float(total_atrasado),
-        "valorEmAtraso": float(total_atrasado),
         "pagamentos_atrasados": float(total_atrasado),
-        "pagamentosAtrasados": float(total_atrasado),
-        "atrasado": float(total_atrasado),
-        "atrasados": float(total_atrasado),
-        "total_pendente": float(total_pendente),
-        "totalPendente": float(total_pendente),
         "vencimentos_hoje": int(qtd_venc_hoje),
-        "vencimentosHoje": int(qtd_venc_hoje),
-        "vencendo_hoje": int(qtd_venc_hoje),
-        "vencendoHoje": int(qtd_venc_hoje),
-        "vencimento_hoje": int(qtd_venc_hoje),
-        "qtd_vencimentos_hoje": int(qtd_venc_hoje),
-        "valor_vencimentos_hoje": float(valor_venc_hoje),
-        "valorVencimentosHoje": float(valor_venc_hoje),
-        "qtd_atrasado": int(qtd_atrasado),
-        "qtd_atrasados": int(qtd_atrasado),
+        "total_alunos": int(total_alunos),
+        "total_pendente": float(total_pendente),
+        "total_recebido": float(total_recebido),
     }
 
 @app.get("/dashboard/resumo")
-def dashboard_resumo(db: Session = Depends(get_db)):
-    return _resumo(db)
-
-@app.get("/dashboard")
-def dashboard(db: Session = Depends(get_db)):
-    return _resumo(db)
-
-@app.get("/api/dashboard/resumo")
-def dashboard_resumo_api(db: Session = Depends(get_db)):
-    return _resumo(db)
-
-@app.get("/api/dashboard")
-def dashboard_api(db: Session = Depends(get_db)):
+def dashboard_resumo(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     return _resumo(db)
 
 @app.get("/relatorios")
-def relatorios(db: Session = Depends(get_db)):
+def relatorios(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     total_alunos = db.execute(text("SELECT COUNT(*) FROM alunos")).scalar() or 0
     alunos_ativos = db.execute(text("SELECT COUNT(*) FROM alunos WHERE status='ativo'")).scalar() or 0
     total_mes = db.execute(text("SELECT COALESCE(SUM(valor),0) FROM pagamentos WHERE situacao='pago' AND MONTH(data_pagamento)=MONTH(CURDATE()) AND YEAR(data_pagamento)=YEAR(CURDATE())")).scalar() or 0
@@ -231,17 +196,59 @@ def relatorios(db: Session = Depends(get_db)):
     }
 
 @app.get("/api/relatorios")
-def relatorios_api(db: Session = Depends(get_db)):
+def relatorios_api(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     return relatorios(db)
-
 
 class VitaPergunta(BaseModel):
     pergunta: str
 
 @app.post("/vita")
-def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db)):
+def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):
     resposta = responder_vita(dados.pergunta, db)
     return {"resposta": resposta}
 
-    
+@app.post("/login")
+def login(dados: LoginRequest, db: Session = Depends(get_db)):
+    resultado = fazer_login(dados.email, dados.senha, db)
+    if resultado is None:
+        raise HTTPException(status_code=401, detail="Email ou senha inválidos")
+    return resultado
+
+@app.get("/aluno/inicio")
+def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):
+    # Descobre quem tá logado pelo e-mail do token
+    usuario = db.execute(text(
+        "SELECT * FROM usuarios WHERE email = :email"
+    ), {"email": usuario_logado}).mappings().first()
+
+    if not usuario or usuario["tipo"] != "aluno" or not usuario["aluno_id"]:
+        raise HTTPException(status_code=403, detail="Acesso só para alunos")
+
+    aluno_id = usuario["aluno_id"]
+
+    aluno = db.execute(text("""
+        SELECT a.*, p.nome as plano_nome, p.valor as plano_valor, p.duracao_dias as plano_duracao_dias
+        FROM alunos a
+        LEFT JOIN planos p ON p.id = a.plano_id
+        WHERE a.id = :id
+    """), {"id": aluno_id}).mappings().first()
+
+    pagamentos = db.execute(text("""
+        SELECT * FROM pagamentos
+        WHERE aluno_id = :id
+        ORDER BY data_vencimento DESC
+    """), {"id": aluno_id}).mappings().all()
+
+    treinos = db.execute(text("""
+        SELECT * FROM treinos
+        WHERE aluno_id = :id
+        ORDER BY data_treino DESC
+    """), {"id": aluno_id}).mappings().all()
+
+    return {
+        "aluno": dict(aluno) if aluno else None,
+        "pagamentos": [dict(p) for p in pagamentos],
+        "treinos": [dict(t) for t in treinos],
+    }
+
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")

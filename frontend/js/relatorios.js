@@ -1,7 +1,7 @@
 const API_BASE = "http://127.0.0.1:8000";
 
 async function carregar(){
-  let r = await fetch(`${API_BASE}/relatorios`).then(res => res.json());
+  let r = await fetch(`${API_BASE}/relatorios`, { headers: headersAuth() }).then(res => res.json());
 
   document.getElementById('total-alunos').innerText = r.total_alunos;
   document.getElementById('info-alunos').innerText = r.alunos_ativos + ' ativos';

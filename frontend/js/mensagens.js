@@ -1,8 +1,8 @@
 const API_BASE = "http://127.0.0.1:8000";
 
 async function carregar(){
-  let alunos = await fetch(`${API_BASE}/alunos`).then(r => r.json());
-  let pags = await fetch(`${API_BASE}/pagamentos`).then(r => r.json());
+  let alunos = await fetch(`${API_BASE}/alunos`, { headers: headersAuth() }).then(r => r.json());
+  let pags = await fetch(`${API_BASE}/pagamentos`, { headers: headersAuth() }).then(r => r.json());
 
   let mapa = {};
   alunos.forEach(a => mapa[a.id] = a);

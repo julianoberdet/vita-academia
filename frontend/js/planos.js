@@ -3,7 +3,7 @@ let todosPlanos = [];
 function abrirForm(){ document.getElementById('form-plano').style.display = 'block'; }
 function fecharForm(){ document.getElementById('form-plano').style.display = 'none'; document.getElementById('msg-form').innerText = ''; }
 async function carregar(){
-  let planos = await fetch(`${API_BASE}/planos`).then(r=>r.json());
+  let planos = await fetch(`${API_BASE}/planos`, { headers: headersAuth() }).then(r=>r.json());
   todosPlanos = planos;
   document.getElementById('subtitulo').innerText = planos.length + ' plano(s) cadastrados';
   renderizar(planos);
@@ -35,7 +35,7 @@ async function salvarPlano(){
   // Manda exatamente o que o PlanoCreate espera: nome, valor, duracao_dias
   let r = await fetch(`${API_BASE}/planos`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    headers: headersAuth({'Content-Type': 'application/json'}),
     body: JSON.stringify({ nome: nome, valor: Number(valor), duracao_dias: Number(dias) })
   });
   if(!r.ok){ document.getElementById('msg-form').innerText = 'Erro ao salvar. Tente de novo.'; return; }
@@ -47,7 +47,7 @@ async function salvarPlano(){
 }
 async function excluirPlano(id){
   if(!confirm('Excluir este plano?')) return;
-  await fetch(`${API_BASE}/planos/${id}`, { method: 'DELETE' });
+  await fetch(`${API_BASE}/planos/${id}`, { method: 'DELETE', headers: headersAuth() });
   carregar();
 }
 carregar();

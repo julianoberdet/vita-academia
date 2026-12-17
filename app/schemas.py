@@ -67,3 +67,13 @@ class PlanoCreate(BaseModel):
         if v == "" or v is None:
             return None
         return v
+
+
+class LoginRequest(BaseModel):
+    email: str
+    senha: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"

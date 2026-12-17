@@ -17,30 +17,6 @@ document.addEventListener("DOMContentLoaded", () => {
         msg.textContent = texto;
     }
 
-    const usuarios = [
-        {
-            email: "juliano_berdet@gymcontrol.com",
-            senha: "admin123",
-            nome: "Juliano Boavista Berdet",
-            cargo: "admin",
-            irPara: "dashboard.html"
-        },
-        {
-            email: "admin@gymcontrol.com",
-            senha: "123456",
-            nome: "Admin",
-            cargo: "admin",
-            irPara: "dashboard.html"
-        },
-        {
-            email: "aluno@teste.com",
-            senha: "123456",
-            nome: "Aluno Teste",
-            cargo: "aluno",
-            irPara: "aluno-dashboard.html"
-        }
-    ];
-
     async function fazerLogin() {
         const email = emailInput.value.trim().toLowerCase();
         const senha = senhaInput.value.trim();
@@ -55,59 +31,42 @@ document.addEventListener("DOMContentLoaded", () => {
         mostrarMsg("");
 
         try {
-            const resposta = await fetch("/api/login", {
+            const resposta = await fetch("/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, senha })
             });
-            if (resposta.ok) {
-                const dados = await resposta.json();
-                localStorage.setItem("gymcontrol_token", dados.token);
-                localStorage.setItem("gymcontrol_user", JSON.stringify(dados.user));
 
-                if (lembrar?.checked) localStorage.setItem("gymcontrol_email", email);
-                else localStorage.removeItem("gymcontrol_email");
+            const dados = await resposta.json();
 
-                mostrarMsg("Login feito! Indo...", "#6ee7b7");
-                setTimeout(() => {
-                    if (dados.user.cargo === "admin") {
-                        window.location.href = "dashboard.html";
-                    } else {
-                        window.location.href = "aluno-dashboard.html";
-                    }
-                }, 800);
+            if (!resposta.ok) {
+                mostrarMsg(dados.detail || "E-mail ou senha incorretos!");
+                btnEntrar.textContent = "Entrar →";
+                btnEntrar.disabled = false;
                 return;
             }
+
+            localStorage.setItem("gymcontrol_token", dados.token);
+            localStorage.setItem("gymcontrol_user", JSON.stringify(dados.user));
+            localStorage.setItem("gymcontrol_cargo", dados.user.cargo);
+
+            if (lembrar?.checked) localStorage.setItem("gymcontrol_email", email);
+            else localStorage.removeItem("gymcontrol_email");
+
+            mostrarMsg("Login feito! Indo...", "#6ee7b7");
+            setTimeout(() => {
+                if (dados.user.cargo === "admin") {
+                    window.location.href = "dashboard.html";
+                } else {
+                    window.location.href = "pasta_aluno/inicio.html";
+                }
+            }, 800);
+
         } catch (e) {
-            console.log("Sem backend, usando modo teste");
+            mostrarMsg("Erro ao conectar com o servidor!");
+            btnEntrar.textContent = "Entrar →";
+            btnEntrar.disabled = false;
         }
-
-        const achado = usuarios.find(u => u.email === email && u.senha === senha);
-
-        btnEntrar.textContent = "Entrar →";
-        btnEntrar.disabled = false;
-
-        if (!achado) {
-            mostrarMsg("E-mail ou senha incorretos!");
-            return;
-        }
-
-        localStorage.setItem("gymcontrol_token", "logado-teste");
-        localStorage.setItem("gymcontrol_user", JSON.stringify(achado));
-        localStorage.setItem("gymcontrol_cargo", achado.cargo);
-
-        if (lembrar?.checked) localStorage.setItem("gymcontrol_email", email);
-        else localStorage.removeItem("gymcontrol_email");
-
-        if (achado.cargo === "admin") {
-            mostrarMsg(`Bem-vindo, ${achado.nome}! Indo pro painel de administrador...`, "#6ee7b7");
-        } else {
-            mostrarMsg(`Bem-vindo, ${achado.nome}! Indo pro seu treino...`, "#6ee7b7");
-        }
-
-        setTimeout(() => {
-            window.location.href = achado.irPara;
-        }, 800);
     }
 
     btnEntrar.addEventListener("click", fazerLogin);

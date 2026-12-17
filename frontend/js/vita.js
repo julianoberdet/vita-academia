@@ -13,7 +13,7 @@ async function enviarVita(){
 
   let resp = await fetch(`${API_BASE_VITA}/vita`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    headers: headersAuth({'Content-Type': 'application/json'}),
     body: JSON.stringify({pergunta: texto})
   }).then(r => r.json());
 
@@ -28,5 +28,13 @@ document.addEventListener('DOMContentLoaded', () => {
     input.addEventListener('keydown', (e) => {
       if(e.key === 'Enter') enviarVita();
     });
+  }
+
+  // Mensagem de boas-vindas com o nome de quem tá logado
+  let box = document.getElementById('vita-mensagens');
+  if(box){
+    let usuario = JSON.parse(localStorage.getItem("gymcontrol_user") || "{}");
+    let primeiroNome = usuario.nome ? usuario.nome.split(" ")[0] : "";
+    box.innerHTML = `<div><b>Vita:</b> Oi${primeiroNome ? ", " + primeiroNome : ""}! O que posso ajudar?</div>`;
   }
 });

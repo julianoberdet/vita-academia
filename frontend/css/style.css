@@ -1,6 +1,6 @@
 /* ============================================================
    GymControl - style.css
-   Folha de estilo externa, usada por todas as páginas
+   Folha de estilo externa, utilizada por todas as páginas
    ============================================================ */
 
 /* ---------- VARIÁVEIS / CORES DO PROJETO ---------- */
@@ -28,22 +28,20 @@
 body {
   display: flex;
   background: var(--fundo);
+  overflow-x: hidden; /* Impede rolagem horizontal da página */
 }
 
 .main {
   flex: 1;
+  min-width: 0; /* Evita overflow do conteúdo flexível */
   padding: 20px;
 }
 
 /* Subtítulo do topo das páginas */
-.subtitulo {
-  color: var(--cinza-texto);
-}
+.subtitulo { color: var(--cinza-texto); }
 
-/* Texto vermelho - ex: "0 em atraso" */
-.texto-atrasado {
-  color: var(--vermelho);
-}
+/* Texto de alerta, ex.: valor em atraso */
+.texto-atrasado { color: var(--vermelho); }
 
 /* Mensagem de erro do formulário */
 .msg-form {
@@ -52,7 +50,7 @@ body {
   margin-top: 8px;
 }
 
-/* Texto "Nenhum aluno / plano encontrado" */
+/* Mensagem de lista vazia */
 .texto-vazio {
   font-size: 13px;
   color: var(--cinza-texto);
@@ -61,9 +59,7 @@ body {
 }
 
 /* CPF na lista de alunos */
-.cpf-texto {
-  color: #888;
-}
+.cpf-texto { color: #888; }
 
 /* ---------- SIDEBAR / MENU LATERAL ---------- */
 .sidebar {
@@ -72,7 +68,36 @@ body {
   color: white;
   min-height: 100vh;
   padding: 20px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
 }
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.logo h1 {
+  margin: 0;
+  font-size: 22px;
+  color: white;
+}
+
+.logo-icone {
+  width: 38px;
+  height: 38px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.logo-icone svg { width: 22px; height: 22px; }
 
 .sidebar h1 {
   font-size: 22px;
@@ -80,7 +105,9 @@ body {
 }
 
 .sidebar a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: white;
   text-decoration: none;
   padding: 10px;
@@ -88,9 +115,38 @@ body {
   margin-bottom: 5px;
 }
 
+/* Ícones SVG do menu */
+.sidebar a svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke: #a7f3d0;
+}
+
 .sidebar a.ativo,
 .sidebar a:hover {
-  background: #166534;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+}
+
+.sidebar a.ativo svg { stroke: #34d399; }
+
+/* Item de saída fixado na base da sidebar */
+.sidebar .sair {
+  margin-top: auto;
+  cursor: pointer;
+}
+
+/* Botão de menu, exibido apenas em telas reduzidas */
+.btn-menu {
+  display: none;
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 20px;
+  cursor: pointer;
 }
 
 /* ---------- TOPO DA PÁGINA ---------- */
@@ -98,6 +154,8 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 20px;
 }
 
@@ -113,13 +171,72 @@ body {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.topo input::placeholder {
-  color: var(--cinza-claro);
-}
+.topo input::placeholder { color: var(--cinza-claro); }
 
 .topo input:focus {
   border-color: var(--verde);
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+}
+
+/* ---------- USUÁRIO LOGADO ---------- */
+.usuario-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  padding: 6px 14px 6px 6px;
+  border-radius: 50px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-left: 15px;
+  flex-shrink: 0;
+}
+
+.usuario-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--verde);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.usuario-nome {
+  font-size: 14px;
+  font-weight: bold;
+  color: #1e293b;
+  line-height: 1.1;
+}
+
+.usuario-cargo {
+  font-size: 11px;
+  color: var(--cinza-claro);
+  text-transform: capitalize;
+}
+
+/* ---------- AVATAR NAS LISTAS ---------- */
+/* Iniciais do aluno com cor derivada do nome */
+.avatar-lista {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: white;
+  font-weight: bold;
+  font-size: 12px;
+  margin-right: 10px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.celula-aluno {
+  display: flex;
+  align-items: center;
 }
 
 /* ---------- BOTÕES ---------- */
@@ -135,7 +252,7 @@ body {
   font-size: 14px;
 }
 
-/* Botão secundário / Cancelar */
+/* Botão secundário */
 .btn-cinza,
 .btn-cancel {
   background: #eee;
@@ -146,8 +263,103 @@ body {
   cursor: pointer;
 }
 
+.btn-editar {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.btn-vermelho {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+  border: none;
+  padding: 7px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+/* Botões de ação - Pagamentos */
+.btn-acao {
+  border: none;
+  padding: 9px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+  margin-right: 5px;
+  transition: all 0.25s ease;
+}
+
+/* Dar baixa */
+.btn-acao.verde {
+  background: var(--verde);
+  color: white;
+  box-shadow: 0 2px 5px rgba(22, 163, 74, 0.25);
+}
+
+.btn-acao.verde:hover {
+  background: var(--verde-escuro);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(22, 163, 74, 0.35);
+}
+
+.btn-acao.verde:active { transform: translateY(0); }
+
+/* Excluir */
+.btn-acao.laranja {
+  background: white;
+  color: var(--vermelho);
+  border: 1px solid var(--vermelho);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+}
+
+.btn-acao.laranja:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #b91c1c;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(220, 38, 38, 0.25);
+}
+
+.btn-acao.laranja:active { transform: translateY(0); }
+
+/* Estornar */
+.btn-acao.cinza {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.btn-acao.cinza:hover {
+  background: #e2e8f0;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+}
+
+.btn-acao.cinza:active { transform: translateY(0); }
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+/* Informações do plano selecionado */
+.info-plano {
+  font-size: 13px;
+  color: var(--verde-escuro);
+}
+
 /* ---------- BADGES / STATUS ---------- */
-.badge {
+.badge,
+.badge-ativo {
   background: var(--verde-claro);
   color: var(--verde-escuro);
   padding: 4px 10px;
@@ -155,7 +367,7 @@ body {
   font-size: 12px;
 }
 
-/* Status Pendente - Pagamentos */
+/* Status pendente */
 .badge-pendente {
   background: #fef9c3;
   color: #854d0e;
@@ -165,7 +377,7 @@ body {
   font-weight: bold;
 }
 
-/* Status Atrasado - Pagamentos */
+/* Status atrasado */
 .badge-atrasado {
   background: var(--vermelho-claro);
   color: var(--vermelho);
@@ -175,25 +387,7 @@ body {
   font-weight: bold;
 }
 
-/* Status - Dashboard */
-.badge-cinza {
-  background: #eee;
-  color: var(--cinza-texto);
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-}
-
-/* Status Ativo - Alunos */
-.badge-ativo {
-  background: var(--verde-claro);
-  color: var(--verde-escuro);
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-}
-
-/* Status Sem plano - Alunos */
+/* Aluno sem plano */
 .badge-sem {
   background: var(--vermelho-claro);
   color: var(--vermelho);
@@ -202,7 +396,22 @@ body {
   font-size: 12px;
 }
 
+.badge-cinza {
+  background: #eee;
+  color: var(--cinza-texto);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
 /* ---------- TABELAS ---------- */
+.box {
+  background: white;
+  border-radius: 12px;
+  overflow-x: auto; /* Rolagem horizontal restrita ao container */
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -221,14 +430,7 @@ th {
   color: #555;
 }
 
-.box {
-  background: white;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-}
-
-/* Tabela - Pagamentos */
+/* Tabela de pagamentos */
 .box table th {
   font-size: 11px;
   text-transform: uppercase;
@@ -242,9 +444,7 @@ th {
   color: #334155;
 }
 
-.box table tbody tr:hover {
-  background: #f8fafc;
-}
+.box table tbody tr:hover { background: #f8fafc; }
 
 /* ---------- CARDS ---------- */
 .cards {
@@ -276,7 +476,7 @@ th {
   color: var(--cinza-texto);
 }
 
-/* Cards - Pagamentos */
+/* Cards de pagamentos */
 .cards .card {
   border: 1px solid #eef2f7;
   border-top: 3px solid var(--verde);
@@ -302,21 +502,16 @@ th {
   color: var(--cinza-claro);
 }
 
-/* Dashboard */
-.dashboard .card {
-  padding: 20px;
-}
-
-.dashboard .card h2 {
-  font-size: 32px;
-}
+/* Cards do dashboard */
+.dashboard .card { padding: 20px; }
+.dashboard .card h2 { font-size: 32px; }
 
 .dashboard .card span {
   color: var(--verde);
   font-weight: bold;
 }
 
-/* Seção inferior - Dashboard */
+/* Seção inferior do dashboard */
 .baixo {
   display: flex;
   gap: 15px;
@@ -324,17 +519,18 @@ th {
 
 .baixo .box {
   flex: 1;
+  min-width: 0;
   padding: 20px;
 }
 
-/* Texto da receita - Dashboard */
+/* Resumo de receita */
 .texto-receita {
   font-size: 13px;
   color: var(--cinza-texto);
   margin-top: 8px;
 }
 
-/* Gráfico de barras - Dashboard */
+/* Gráfico de barras */
 .barra {
   display: flex;
   align-items: end;
@@ -353,100 +549,10 @@ th {
   padding-top: 8px;
 }
 
-/* Barra vazia - quando não tem dados */
 .barra-vazia {
   height: 5%;
   background: #ddd;
   color: var(--cinza-texto);
-}
-
-/* ---------- ALUNOS ---------- */
-.btn-editar {
-  background: #dbeafe;
-  color: #1d4ed8;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-/* ---------- PAGAMENTOS ---------- */
-.btn-acao {
-  border: none;
-  padding: 9px 16px;
-  border-radius: 20px;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: bold;
-  margin-right: 5px;
-  transition: all 0.25s ease;
-}
-
-/* Dar Baixa */
-.btn-acao.verde {
-  background: var(--verde);
-  color: white;
-  box-shadow: 0 2px 5px rgba(22, 163, 74, 0.25);
-}
-
-.btn-acao.verde:hover {
-  background: var(--verde-escuro);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(22, 163, 74, 0.35);
-}
-
-.btn-acao.verde:active {
-  transform: translateY(0);
-}
-
-/* Excluir */
-.btn-acao.laranja {
-  background: white;
-  color: var(--vermelho);
-  border: 1px solid var(--vermelho);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
-}
-
-.btn-acao.laranja:hover {
-  background: #fef2f2;
-  color: #b91c1c;
-  border-color: #b91c1c;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(220, 38, 38, 0.25);
-}
-
-.btn-acao.laranja:active {
-  transform: translateY(0);
-}
-
-/* Estornar */
-.btn-acao.cinza {
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #e2e8f0;
-}
-
-.btn-acao.cinza:hover {
-  background: #e2e8f0;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
-}
-
-.btn-acao.cinza:active {
-  transform: translateY(0);
-}
-
-.actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-  justify-content: flex-end;
-}
-
-.info-plano {
-  font-size: 13px;
-  color: var(--verde-escuro);
 }
 
 /* ---------- PLANOS ---------- */
@@ -480,23 +586,9 @@ th {
   color: var(--cinza-texto);
 }
 
-/* Valor por dia - Planos */
-.valor-dia {
-  margin-top: 6px;
-}
+.valor-dia { margin-top: 6px; }
 
-.btn-vermelho {
-  background: var(--vermelho-claro);
-  color: var(--vermelho);
-  border: none;
-  padding: 7px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 12px;
-  margin-top: 10px;
-}
-
-/* ---------- FORMULÁRIO - ALUNOS / PLANOS ---------- */
+/* ---------- FORMULÁRIOS ---------- */
 .form {
   display: none;
   background: white;
@@ -543,17 +635,17 @@ th {
   background: rgba(0, 0, 0, 0.4);
   justify-content: center;
   align-items: center;
+  z-index: 50;
 }
 
-.modal.open {
-  display: flex;
-}
+.modal.open { display: flex; }
 
 .modal-box {
   background: white;
   padding: 20px;
   border-radius: 12px;
   width: 400px;
+  max-width: 92%;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -578,6 +670,40 @@ th {
   border-radius: 8px;
 }
 
+/* ---------- ÁREA DO ALUNO ---------- */
+.secao {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  overflow-x: auto;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+
+.secao h3 {
+  margin-bottom: 12px;
+  color: var(--verde-escuro);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.secao h3 svg { width: 20px; height: 20px; }
+
+.linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+
+.texto-vazio-aluno {
+  color: #888;
+  font-size: 14px;
+}
+
 /* ---------- CHAT VITA ---------- */
 #vita-botao {
   position: fixed;
@@ -591,6 +717,7 @@ th {
   font-weight: bold;
   border: none;
   font-size: 18px;
+  z-index: 60;
 }
 
 #vita-box {
@@ -604,6 +731,7 @@ th {
   border-radius: 10px;
   padding: 12px;
   box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+  z-index: 60;
 }
 
 #vita-mensagens {
@@ -614,7 +742,6 @@ th {
   font-size: 13px;
 }
 
-/* Cabeçalho da Vita */
 .vita-header {
   display: flex;
   align-items: center;
@@ -628,16 +755,13 @@ th {
   object-fit: cover;
 }
 
-.vita-nome {
-  font-size: 14px;
-}
+.vita-nome { font-size: 14px; }
 
 .vita-status {
   color: var(--verde);
   font-size: 11px;
 }
 
-/* Input e botão da Vita */
 .vita-input {
   width: 68%;
   padding: 7px;
@@ -653,80 +777,143 @@ th {
   font-size: 13px;
 }
 
+/* ============================================================
+   RESPONSIVO
+   Deve permanecer ao final para prevalecer sobre as regras base
+   ============================================================ */
 
-/* Sidebar com ícones SVG - sem emoji */
-.sidebar a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.sidebar a svg {
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    stroke: #a7f3d0;
-}
-.sidebar a.ativo svg { stroke: #34d399; }
-
-/* TABLET - até 900px */
+/* Tablet - até 900px */
 @media (max-width: 900px) {
-    .sidebar { width: 200px; padding: 16px 12px; }
-    .sidebar h1 { font-size: 19px; }
-    .planos { grid-template-columns: repeat(2, 1fr); }
-    .form-grid { grid-template-columns: 1fr 1fr; }
-    .cards { flex-wrap: wrap; }
-    .cards .card { min-width: 45%; }
-    .baixo { flex-direction: column; }
-    .topo input { width: 240px; }
+  .sidebar {
+    width: 200px;
+    padding: 16px 12px;
+  }
+
+  .sidebar h1 { font-size: 19px; }
+  .planos { grid-template-columns: repeat(2, 1fr); }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  .cards { flex-wrap: wrap; }
+  .cards .card { min-width: 45%; }
+  .baixo { flex-direction: column; }
+  .topo input { width: 240px; }
 }
 
-/* CELULAR - até 600px */
+/* Celular - até 600px */
 @media (max-width: 600px) {
-    body { flex-direction: column; }
-    .sidebar {
-        width: 100%;
-        min-height: auto;
-        padding: 12px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-    }
-    .sidebar h1 { width: 100%; margin-bottom: 8px; font-size: 18px; }
-    .sidebar a { margin-bottom: 0; padding: 8px 10px; font-size: 13px; flex: 1 1 auto; justify-content: center; }
+  body { flex-direction: column; }
 
-    .main { padding: 12px; }
-    .topo { flex-direction: column; align-items: stretch; gap: 10px; }
-    .topo input { width: 100%; }
+  /* Navegação superior com menu recolhível */
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    padding: 12px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
 
-    .cards { flex-direction: column; }
-    .cards .card { min-width: 100%; }
+  /* Cabeçalho em linha: nome à esquerda, botão à direita */
+  .sidebar .logo {
+    flex: 1;
+    margin-bottom: 0;
+    flex-direction: row;
+    align-items: center;
+  }
 
-    .planos { grid-template-columns: 1fr; }
-    .form-grid { grid-template-columns: 1fr; }
-    .baixo { flex-direction: column; }
+  /* Remove a margem inferior herdada da versão desktop */
+  .sidebar h1 {
+    font-size: 18px;
+    margin: 0;
+  }
 
-    /* Tabela com rolagem lateral no celular, sem quebrar */
-    .box { overflow-x: auto; }
-    .box table { min-width: 550px; }
+  /* Ordem do cabeçalho: nome primeiro, botão por último */
+  .sidebar h1,
+  .sidebar .logo { order: 1; }
 
-    .barra { gap: 6px; height: 120px; }
-    .modal-box { width: 92%; max-width: 400px; }
+  .btn-menu {
+    display: block;
+    margin-left: auto;
+    order: 2;
+  }
 
-    #vita-box { width: calc(100% - 24px); right: 12px; left: 12px; }
+  /* Itens ocultos até a abertura do menu */
+  .sidebar a {
+    display: none;
+    order: 3;
+  }
+
+  .sidebar.menu-aberto a {
+    display: flex;
+    width: 100%;
+    flex: none;
+    justify-content: flex-start;
+    padding: 12px 10px;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .sidebar.menu-aberto a:first-of-type { margin-top: 10px; }
+
+  .sidebar .sair { margin-top: 0; }
+
+  .main { padding: 12px; }
+
+  .topo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .topo input { width: 100%; }
+  .usuario-topo { margin-left: 0; }
+
+  .cards { flex-direction: column; }
+  .cards .card { min-width: 100%; }
+
+  .planos { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .baixo { flex-direction: column; }
+
+  /* Tabelas adaptadas a telas reduzidas */
+  .main table { min-width: 0; }
+
+  th, td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .box table th,
+  .box table td { padding: 10px 6px; }
+
+  .btn-acao {
+    padding: 6px 10px;
+    margin: 2px 0;
+  }
+
+  .avatar-lista {
+    width: 26px;
+    height: 26px;
+    font-size: 10px;
+    margin-right: 6px;
+  }
+
+  /* Containers limitados à largura da tela */
+  .plano,
+  .card,
+  .secao,
+  .box {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .barra {
+    gap: 6px;
+    height: 120px;
+  }
+
+  #vita-box {
+    width: calc(100% - 24px);
+    right: 12px;
+    left: 12px;
+  }
 }
-
-.sidebar a { display: flex; align-items: center; gap: 10px; }
-.sidebar a svg { width: 20px; height: 20px; flex-shrink: 0; }
-
-.logo { display: flex; align-items: center; gap: 10px; margin-bottom: 25px; }
-.logo h1 { margin: 0; font-size: 22px; color: white; }
-.logo-icone {
-    width: 38px; height: 38px;
-    background: rgba(255,255,255,0.15);
-    border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-}
-.logo-icone svg { width: 22px; height: 22px; }
-.sidebar a.ativo { background: rgba(255,255,255,0.15); border-radius: 10px; }
