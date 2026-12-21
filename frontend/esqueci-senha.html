@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recuperar senha - GymControl</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        html, body { height: 100%; overflow: hidden; }
+        body {
+            min-height: 100vh; min-height: 100dvh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: url('fundo.jpg') center/cover; position: relative; padding: 8px;
+        }
+        body::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0.55); }
+        .card {
+            position: relative; width: 380px; max-width: 100%;
+            padding: 18px 24px 14px 24px;
+            background: rgba(12, 18, 16, 0.72); backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.22); border-radius: 20px;
+            box-shadow: 0 0 0 1px rgba(52,211,153,0.15), 0 0 45px rgba(16,185,129,0.25), 0 25px 60px rgba(0,0,0,0.55);
+            text-align: center;
+        }
+        .logo-folhas { width: 46px; height: 38px; margin: 0 auto 2px auto; display: block; }
+        .logo { font-size: 30px; font-weight: 800; color: white; line-height: 1; letter-spacing: -0.5px; }
+        .logo span { color: #34d399; }
+        .slogan { color: #a8b8ae; font-size: 9px; letter-spacing: 4px; margin: 5px 0 3px 0; }
+        .slogan b { color: #34d399; }
+        .vita-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(16,185,129,0.15); border: 1px solid rgba(52,211,153,0.4);
+            color: #6ee7b7; font-size: 10px; padding: 3px 9px; border-radius: 20px; margin: 4px 0 10px 0;
+        }
+        h2 { color: white; font-size: 22px; margin-bottom: 2px; }
+        .sub { color: #cbd5e1; font-size: 12px; margin-bottom: 12px; }
+        label { display: block; text-align: left; color: white; font-size: 13px; margin: 10px 0 5px 0; }
+        .campo { position: relative; }
+        .campo .icone-esq { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #94a3b8; }
+        input[type="email"], input[type="password"], input[type="text"] {
+            width: 100%; padding: 10px 12px 10px 34px;
+            border: 1px solid rgba(255,255,255,0.28); border-radius: 10px;
+            background: rgba(255,255,255,0.06); color: white; outline: none; font-size: 13px;
+        }
+        input::placeholder { color: #94a3b8; }
+        input:focus { border-color: #34d399; background: rgba(16,185,129,0.12); box-shadow: 0 0 0 3px rgba(16,185,129,0.25); }
+        #codigo { text-transform: uppercase; letter-spacing: 2px; }
+        .btn {
+            width: 100%; margin-top: 12px; padding: 11px; border: none; border-radius: 10px;
+            background: linear-gradient(90deg, #059669, #10b981, #34d399);
+            color: white; font-size: 14px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 10px 28px rgba(16,185,129,0.45);
+        }
+        .btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+        .btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
+        .voltar { display: inline-block; margin-top: 11px; color: #34d399; text-decoration: none; font-size: 12px; }
+        #mensagem { margin-top: 6px; min-height: 14px; color: #fca5a5; font-size: 12px; }
+        .rodape { position: relative; margin-top: 9px; text-align: center; color: #94a3b8; font-size: 10px; }
+        @media (max-width: 480px) {
+            body { padding: 6px; }
+            .card { width: 100%; padding: 16px 16px 12px 16px; border-radius: 16px; }
+            .logo { font-size: 26px; }
+            h2 { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <svg class="logo-folhas" viewBox="0 0 64 52" fill="none">
+            <path d="M32 50 C10 38 4 16 10 4 C28 8 36 26 32 50 Z" fill="#10b981"/>
+            <path d="M32 50 C54 38 60 16 54 4 C36 8 28 26 32 50 Z" fill="#34d399"/>
+            <path d="M32 46 C24 32 20 18 22 8" stroke="#064e3b" stroke-width="2" stroke-linecap="round"/>
+            <path d="M32 46 C40 32 44 18 42 8" stroke="#064e3b" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="logo">Gym<span>Control</span></div>
+        <p class="slogan">TRAIN <b>•</b> LIVE <b>•</b> THRIVE</p>
+        <div class="vita-badge">✦ Assistente virtual Vita ativa</div>
+
+        <h2>Recuperar senha</h2>
+        <p class="sub" id="subtitulo">Digite seu e-mail que a gente envia um código.</p>
+
+        <!-- PASSO 1: e-mail -->
+        <div id="passo1">
+            <label>E-mail:</label>
+            <div class="campo">
+                <svg class="icone-esq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                <input type="email" id="email" placeholder="Seu e-mail">
+            </div>
+            <button class="btn" id="btnEnviar">Enviar código →</button>
+        </div>
+
+        <!-- PASSO 2: código + senha nova -->
+        <div id="passo2" style="display:none">
+            <label>Código que chegou no e-mail:</label>
+            <div class="campo">
+                <svg class="icone-esq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input type="text" id="codigo" placeholder="XXXX-XXXX" autocomplete="one-time-code">
+            </div>
+            <label>Nova senha:</label>
+            <div class="campo">
+                <svg class="icone-esq" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input type="password" id="novaSenha" placeholder="Mínimo 8 caracteres">
+            </div>
+            <button class="btn" id="btnRedefinir">Redefinir senha →</button>
+        </div>
+
+        <p id="mensagem"></p>
+        <a class="voltar" href="login.html">← Voltar pro login</a>
+    </div>
+
+    <p class="rodape">© 2026 GymControl. Todos os direitos reservados.</p>
+
+    <script>
+        const msg = document.getElementById("mensagem");
+        const emailInput = document.getElementById("email");
+
+        function mostrar(texto, cor) {
+            msg.textContent = texto;
+            msg.style.color = cor || "#fca5a5";
+        }
+
+        function erroDaResposta(dados) {
+            if (typeof dados.detail === "string") return dados.detail;
+            if (Array.isArray(dados.detail) && dados.detail[0]) {
+                return dados.detail[0].msg.replace("Value error, ", "");
+            }
+            return "Algo deu errado, tenta de novo.";
+        }
+
+        document.getElementById("btnEnviar").addEventListener("click", async () => {
+            const email = emailInput.value.trim().toLowerCase();
+            if (!email.includes("@")) { mostrar("Digite um e-mail válido."); return; }
+
+            const btn = document.getElementById("btnEnviar");
+            btn.disabled = true; btn.textContent = "Enviando...";
+            mostrar("");
+
+            try {
+                const r = await fetch("/esqueci-senha", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email })
+                });
+                const dados = await r.json();
+                if (!r.ok) { mostrar(erroDaResposta(dados)); return; }
+
+                document.getElementById("passo1").style.display = "none";
+                document.getElementById("passo2").style.display = "block";
+                document.getElementById("subtitulo").textContent =
+                    "Se esse e-mail tiver cadastro, o código chega em instantes. Vale por 10 minutos.";
+                mostrar("");
+                document.getElementById("codigo").focus();
+            } catch (e) {
+                mostrar("Sem conexão com o servidor.");
+            } finally {
+                btn.disabled = false; btn.textContent = "Enviar código →";
+            }
+        });
+
+        document.getElementById("btnRedefinir").addEventListener("click", async () => {
+            const email = emailInput.value.trim().toLowerCase();
+            const codigo = document.getElementById("codigo").value.trim();
+            const nova_senha = document.getElementById("novaSenha").value;
+
+            if (!codigo) { mostrar("Digite o código."); return; }
+            if (nova_senha.length < 8) { mostrar("Senha deve ter pelo menos 8 caracteres."); return; }
+
+            const btn = document.getElementById("btnRedefinir");
+            btn.disabled = true; btn.textContent = "Redefinindo...";
+            mostrar("");
+
+            try {
+                const r = await fetch("/redefinir-senha", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, codigo, nova_senha })
+                });
+                const dados = await r.json();
+                if (!r.ok) { mostrar(erroDaResposta(dados)); return; }
+
+                mostrar("Senha redefinida! Indo pro login...", "#6ee7b7");
+                setTimeout(() => { window.location.href = "login.html"; }, 1200);
+            } catch (e) {
+                mostrar("Sem conexão com o servidor.");
+            } finally {
+                btn.disabled = false; btn.textContent = "Redefinir senha →";
+            }
+        });
+    </script>
+</body>
+</html>

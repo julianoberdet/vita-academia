@@ -35,7 +35,7 @@ async function carregar(){
       <p>📱 ${a.telefone || 'sem telefone'} - Venceu: ${venc} - R$ ${Number(p.valor).toFixed(2).replace('.', ',')}</p>
       <p style="background:#f0f0f0; padding:10px; border-radius:8px; font-size:14px">${msg}</p>
       <button class="btn" onclick="copiarMsg(this)">📋 Copiar Mensagem</button>
-      <button class="btn-cinza" onclick="abrirZap('${a.telefone || ''}', \`${msg}\`)">💚 Abrir WhatsApp</button>
+      <button class="btn-cinza" onclick="abrirZap('${a.telefone || ''}', \`${msg}\`)"><img src="https://cdn.simpleicons.org/whatsapp/25D366" width="18" height="18" style="vertical-align:-3px"> Abrir WhatsApp</button>
     </div>`;
   }).join('');
 }
@@ -50,7 +50,9 @@ function copiarMsg(btn){
 function abrirZap(tel, msg){
   let num = tel.replace(/\D/g, '');
   if(!num){ alert('Aluno sem telefone cadastrado'); return; }
-  window.open(`https://wa.me/55${num}?text=${encodeURIComponent(msg)}`, '_blank');
+  // Só bota o 55 se ainda não tiver (evita virar 5555...)
+  if(!(num.startsWith('55') && num.length >= 12)) num = '55' + num;
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 carregar();

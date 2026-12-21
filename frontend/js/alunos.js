@@ -13,7 +13,7 @@ function abrirFormNovo(){
   document.getElementById('f-email').value = '';
   document.getElementById('f-telefone').value = '';
   document.getElementById('f-plano').value = '';
-  document.getElementById('f-inicio').value = '';
+  document.getElementById('f-inicio').value = new Date().toLocaleDateString('en-CA');
   document.getElementById('f-professor').value = '';
   document.getElementById('f-status').value = 'ativo';
   document.getElementById('form-aluno').style.display = 'block';
@@ -56,6 +56,13 @@ function nomePlano(id){
   return p ? p.nome : 'Sem plano';
 }
 
+// Formata a data sem converter fuso, pra não voltar um dia
+function formatarData(data){
+  if(!data) return '—';
+  let [ano, mes, dia] = data.split('T')[0].split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
 function renderizar(lista){
   document.getElementById('vazio').style.display = lista.length === 0 ? 'block' : 'none';
   document.getElementById('lista-alunos').innerHTML = lista.map(a=>`
@@ -63,7 +70,7 @@ function renderizar(lista){
       <td><div class="celula-aluno">${avatarHTML(a.nome)}<div><b>${a.nome}</b><br><span class="cpf-texto">${a.cpf || ''}</span></div></div></td>
       <td>${a.telefone || ''}</td>
       <td>${nomePlano(a.plano_id)}</td>
-      <td>${a.data_inicio ? new Date(a.data_inicio).toLocaleDateString('pt-BR') : '—'}</td>
+      <td>${formatarData(a.data_inicio)}</td>
       <td><span class="badge ${a.plano_id ? 'badge-ativo' : 'badge-sem'}">${a.status || (a.plano_id ? 'Ativo' : 'Sem plano')}</span></td>
       <td>
         <button class="btn-editar" onclick="editarAluno(${a.id})">✏️ Editar</button>

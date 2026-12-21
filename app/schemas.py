@@ -171,3 +171,12 @@ class PrimeiroAcessoRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class EsqueciSenhaRequest(BaseModel):
+    email: str
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def limpar_email_esqueci(cls, v):
+        return str(v or "").strip().lower()

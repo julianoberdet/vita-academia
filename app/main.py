@@ -7,7 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
-from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest, PrimeiroAcessoRequest
+from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest, PrimeiroAcessoRequest, EsqueciSenhaRequest
+from app.email_utils import enviar_codigo
 from pydantic import BaseModel
 from app.vita import responder_vita
 from app.auth import fazer_login, verificar_token, criar_hash_senha, verificar_senha
@@ -491,4 +492,83 @@ def primeiro_acesso(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db))
 
     return {"mensagem": "Senha criada! Agora é só fazer login."}
 
+
+# === ESQUECI MINHA SENHA ===
+@app.post("/esqueci-senha")
+def esqueci_senha(dados: EsqueciSenhaRequest, db: Session = Depends(get_db)):
+    # Resposta sempre igual, exista o e-mail ou não
+    resposta = {"mensagem": "Se esse e-mail tiver cadastro, o código chega em instantes."}
+
+    usuario = db.execute(text(
+        "SELECT * FROM usuarios WHERE email = :email"
+    ), {"email": dados.email}).mappings().first()
+
+    # Sem usuário, desativado ou ainda em primeiro acesso: não envia nada
+    if not usuario or not usuario["ativo"] or usuario["primeiro_acesso"]:
+        return resposta
+
+    # Pediu de novo faz menos de 1 minuto? Não manda outro, pra não virar spam
+    if usuario["codigo_expira"] and usuario["codigo_expira"] > datetime.now() + timedelta(minutes=9):
+        return resposta
+
+    codigo_bruto, codigo_formatado = gerar_codigo()
+    expira = datetime.now() + timedelta(minutes=10)
+
+    db.execute(text("""
+        UPDATE usuarios
+        SET codigo_hash = :codigo_hash, codigo_expira = :expira, tentativas_codigo = 0
+        WHERE id = :id
+    """), {
+        "codigo_hash": criar_hash_senha(codigo_bruto),
+        "expira": expira,
+        "id": usuario["id"],
+    })
+    db.commit()
+
+    try:
+        enviar_codigo(usuario["email"], codigo_formatado)
+    except Exception as e:
+        print("Erro ao enviar e-mail de recuperação:", e)
+
+    return resposta
+
+@app.post("/redefinir-senha")
+def redefinir_senha(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db)):
+    erro = HTTPException(status_code=401, detail="E-mail ou código inválidos")
+
+    usuario = db.execute(text(
+        "SELECT * FROM usuarios WHERE email = :email"
+    ), {"email": dados.email}).mappings().first()
+
+    if not usuario or not usuario["ativo"] or usuario["primeiro_acesso"] or not usuario["codigo_hash"]:
+        raise erro
+
+    if not usuario["codigo_expira"] or datetime.now() > usuario["codigo_expira"]:
+        raise HTTPException(status_code=401, detail="Código vencido, pede um novo")
+
+    if not verificar_senha(dados.codigo, usuario["codigo_hash"]):
+        tentativas = (usuario["tentativas_codigo"] or 0) + 1
+        if tentativas >= 5:
+            db.execute(text("""
+                UPDATE usuarios SET codigo_hash = NULL, codigo_expira = NULL, tentativas_codigo = :t
+                WHERE id = :id
+            """), {"t": tentativas, "id": usuario["id"]})
+        else:
+            db.execute(text(
+                "UPDATE usuarios SET tentativas_codigo = :t WHERE id = :id"
+            ), {"t": tentativas, "id": usuario["id"]})
+        db.commit()
+        raise erro
+
+    db.execute(text("""
+        UPDATE usuarios
+        SET senha_criptografada = :senha,
+            codigo_hash = NULL, codigo_expira = NULL, tentativas_codigo = 0
+        WHERE id = :id
+    """), {"senha": criar_hash_senha(dados.nova_senha), "id": usuario["id"]})
+    db.commit()
+
+    return {"mensagem": "Senha redefinida! Agora é só fazer login."}
+
+    
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
