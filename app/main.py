@@ -47,7 +47,6 @@ def exigir_admin(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
 
     return usuario
 
-
 @app.get("/alunos")
 def listar_alunos(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     rows = db.execute(text("""
@@ -64,7 +63,6 @@ def listar_alunos(db: Session = Depends(get_db), usuario_logado: str = Depends(e
     """)).mappings().all()
     return [dict(r) for r in rows]
 
-
 @app.post("/alunos")
 def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text(
@@ -73,7 +71,6 @@ def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logad
     ), aluno.model_dump())
     db.commit()
     return {"mensagem": "Aluno criado com sucesso!"}
-
 
 @app.put("/alunos/{aluno_id}")
 def atualizar_aluno(aluno_id: int, aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
@@ -116,11 +113,54 @@ def criar_pagamento(pag: PagamentoCreate, db: Session = Depends(get_db), usuario
 
 @app.put("/pagamentos/{pagamento_id}")
 def atualizar_pagamento(pagamento_id: int, pag: PagamentoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    # Guarda como o pagamento estava ANTES de atualizar
+    antigo = db.execute(text(
+        "SELECT * FROM pagamentos WHERE id = :id"
+    ), {"id": pagamento_id}).mappings().first()
+
     db.execute(text(
         "UPDATE pagamentos SET aluno_id=:aluno_id, valor=:valor, data_vencimento=:data_vencimento, "
         "data_pagamento=:data_pagamento, situacao=:situacao, descricao=:descricao "
         "WHERE id=:id"
     ), {**pag.model_dump(), "id": pagamento_id})
+
+    # Só cria o próximo se AGORA virou pago e antes não era.
+    # Isso evita duplicar se tu editar um pagamento já pago.
+    if antigo and antigo["situacao"] != "pago" and pag.situacao == "pago":
+        aluno = db.execute(text("""
+            SELECT a.status, p.valor as plano_valor, p.duracao_dias
+            FROM alunos a
+            LEFT JOIN planos p ON p.id = a.plano_id
+            WHERE a.id = :id
+        """), {"id": pag.aluno_id}).mappings().first()
+
+        # Já existe um pagamento com vencimento depois desse? Então não cria outro
+        ja_tem_proximo = db.execute(text("""
+            SELECT COUNT(*) FROM pagamentos
+            WHERE aluno_id = :aluno_id AND data_vencimento > :vencimento
+        """), {"aluno_id": pag.aluno_id, "vencimento": antigo["data_vencimento"]}).scalar()
+
+        if aluno and aluno["status"] == "ativo" and aluno["duracao_dias"] and not ja_tem_proximo:
+            # Plano de 30 dias = mesmo dia no mês que vem (15/12 vira 15/01, não 14/01)
+            if aluno["duracao_dias"] in (30, 31):
+                proximo_vencimento = db.execute(text(
+                    "SELECT DATE_ADD(:vencimento, INTERVAL 1 MONTH)"
+                ), {"vencimento": antigo["data_vencimento"]}).scalar()
+            else:
+                proximo_vencimento = db.execute(text(
+                    "SELECT DATE_ADD(:vencimento, INTERVAL :dias DAY)"
+                ), {"vencimento": antigo["data_vencimento"], "dias": aluno["duracao_dias"]}).scalar()
+
+            db.execute(text("""
+                INSERT INTO pagamentos (aluno_id, valor, data_vencimento, data_pagamento, situacao, descricao)
+                VALUES (:aluno_id, :valor, :data_vencimento, NULL, 'pendente', :descricao)
+            """), {
+                "aluno_id": pag.aluno_id,
+                "valor": aluno["plano_valor"],
+                "data_vencimento": proximo_vencimento,
+                "descricao": antigo["descricao"],
+            })
+
     db.commit()
     return {"mensagem": "Pagamento atualizado!"}
 
@@ -209,7 +249,6 @@ class VitaPergunta(BaseModel):
 def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     resposta = responder_vita(dados.pergunta, db)
     return {"resposta": resposta}
-
 
 @app.post("/login")
 def login(dados: LoginRequest, db: Session = Depends(get_db)):

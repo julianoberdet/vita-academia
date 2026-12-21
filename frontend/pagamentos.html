@@ -5,6 +5,13 @@
 <title>GymControl</title>
 <!-- Pagamentos | Banco: vita_db | API: http://127.0.0.1:8000 -->
 <link rel="stylesheet" href="css/style.css">
+<style>
+  .barra-filtro { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:center; }
+  .btn-filtro { padding:8px 18px; border-radius:99px; border:1px solid #d1d5db; background:white; cursor:pointer; font-weight:600; }
+  .btn-filtro.ativo { background:#16a34a; color:white; border-color:#16a34a; }
+  .busca-pagamento { margin-left:auto; padding:9px 14px; border-radius:99px; border:1px solid #d1d5db; min-width:220px; }
+  .linha-vazia { text-align:center; color:#6b7280; padding:24px; }
+</style>
 </head>
 <body>
 
@@ -43,7 +50,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Configurações
     </a>
-    
+
     <a class="sair" onclick="sair()">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"  stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line  x1="21" x2="9" y1="12" y2="12"/></svg>
     Sair
@@ -62,6 +69,15 @@
     <div class="card"><small>Total Recebido</small><h2 id="totalRecebido">R$ 0,00</h2><span id="qtdPago">0 pagamentos</span></div>
     <div class="card"><small>Pagamentos Atrasados</small><h2 id="totalAtrasado">R$ 0,00</h2><span id="qtdAtrasado" class="texto-atrasado">0 em atraso</span></div>
     <div class="card"><small>Vencimentos de Hoje</small><h2 id="vencHoje">0</h2><span id="infoHoje">vencimento(s) hoje</span></div>
+  </div>
+
+  <!-- Filtro + busca -->
+  <div class="barra-filtro">
+    <button class="btn-filtro ativo" data-filtro="pendente" onclick="filtrarPagamentos('pendente', this)">Pendentes</button>
+    <button class="btn-filtro" data-filtro="atrasado" onclick="filtrarPagamentos('atrasado', this)">Atrasados</button>
+    <button class="btn-filtro" data-filtro="pago" onclick="filtrarPagamentos('pago', this)">Pagos</button>
+    <button class="btn-filtro" data-filtro="todos" onclick="filtrarPagamentos('todos', this)">Todos</button>
+    <input class="busca-pagamento" id="buscaPagamento" type="text" placeholder="Buscar aluno..." oninput="buscarPagamento(this.value)">
   </div>
 
   <!-- Tabela de pagamentos -->
@@ -96,7 +112,7 @@
 <select id="selectAluno"><option value="">Selecione o aluno...</option></select>
 <div class="info-plano" id="infoPlano"></div>
 <label>Valor</label>
-<input type="number" id="inputValor" placeholder="100.00" step="0.01">
+<input type="number" id="inputValor" placeholder="100.00" step="0.01" min="0.01">
 <label>Data de Vencimento</label>
 <input type="date" id="inputVencimento">
 <label>Situação</label>
