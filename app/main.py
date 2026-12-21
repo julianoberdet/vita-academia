@@ -68,12 +68,34 @@ def listar_alunos(db: Session = Depends(get_db), usuario_logado: str = Depends(e
 
 @app.post("/alunos")
 def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
-    db.execute(text(
+    # E-mail já é login de alguém? Barra ANTES de criar o aluno,
+    # senão cria o aluno e depois falha gerando o acesso
+    if aluno.email:
+        dono_email = db.execute(text(
+            "SELECT id FROM usuarios WHERE email = :email"
+        ), {"email": aluno.email}).mappings().first()
+        if dono_email:
+            raise HTTPException(status_code=400, detail="Esse e-mail já pertence a outro login")
+
+    resultado = db.execute(text(
         "INSERT INTO alunos (nome, cpf, email, telefone, data_nascimento, data_inicio, plano_id, professor_id, status) "
         "VALUES (:nome, :cpf, :email, :telefone, :data_nascimento, :data_inicio, :plano_id, :professor_id, :status)"
     ), aluno.model_dump())
+    aluno_id = resultado.lastrowid
+
+    # Com e-mail: já gera o acesso na hora, sem clicar em nada
+    acesso = None
+    if aluno.email:
+        acesso = _gerar_codigo_acesso(db, aluno_id, aluno.nome, aluno.email)
+
     db.commit()
-    return {"mensagem": "Aluno criado com sucesso!"}
+    return {
+        "mensagem": "Aluno criado com sucesso!",
+        "id": aluno_id,
+        # TEMPORÁRIO: enquanto não tem envio de e-mail, o código volta aqui.
+        # Quando o e-mail entrar, isso some e o admin nunca vê o código.
+        "acesso": acesso,
+    }
 
 @app.put("/alunos/{aluno_id}")
 def atualizar_aluno(aluno_id: int, aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
@@ -352,7 +374,6 @@ def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
         "treinos": [dict(t) for t in treinos],
     }
 
-
 # === PRIMEIRO ACESSO DO ALUNO ===
 # Admin gera um código temporário, aluno usa uma vez e cria a senha dele.
 # No banco fica só o HASH do código, nunca o código em si.
@@ -362,21 +383,12 @@ def gerar_codigo():
     bruto = "".join(secrets.choice(ALFABETO_CODIGO) for _ in range(8))
     return bruto, f"{bruto[:4]}-{bruto[4:]}"
 
-@app.post("/alunos/{aluno_id}/gerar-acesso")
-def gerar_acesso(aluno_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
-    aluno = db.execute(text(
-        "SELECT id, nome, email FROM alunos WHERE id = :id"
-    ), {"id": aluno_id}).mappings().first()
-    if not aluno:
-        raise HTTPException(status_code=404, detail="Aluno não encontrado")
-    if not aluno["email"]:
-        raise HTTPException(status_code=400, detail="Aluno sem e-mail cadastrado, cadastra o e-mail antes")
-
-    email = aluno["email"].strip().lower()
-
+def _gerar_codigo_acesso(db: Session, aluno_id: int, nome: str, email: str):
+    """Gera código novo pro aluno. NÃO dá commit, quem chama decide.
+    Serve pro botão de reenviar E pro cadastro automático."""
     # Esse e-mail já é login de outra pessoa?
     dono_email = db.execute(text(
-        "SELECT id, aluno_id, tipo FROM usuarios WHERE email = :email"
+        "SELECT id, aluno_id FROM usuarios WHERE email = :email"
     ), {"email": email}).mappings().first()
     if dono_email and dono_email["aluno_id"] != aluno_id:
         raise HTTPException(status_code=400, detail="Esse e-mail já pertence a outro login")
@@ -399,7 +411,7 @@ def gerar_acesso(aluno_id: int, db: Session = Depends(get_db), usuario_logado: s
                 codigo_hash = :codigo_hash, codigo_expira = :expira, tentativas_codigo = 0
             WHERE id = :id
         """), {
-            "nome": aluno["nome"], "email": email, "senha": senha_temporaria,
+            "nome": nome, "email": email, "senha": senha_temporaria,
             "codigo_hash": criar_hash_senha(codigo_bruto), "expira": expira,
             "id": existente["id"],
         })
@@ -412,18 +424,31 @@ def gerar_acesso(aluno_id: int, db: Session = Depends(get_db), usuario_logado: s
                 (:nome, :email, :senha, 'aluno', TRUE, :aluno_id,
                  TRUE, :codigo_hash, :expira, 0)
         """), {
-            "nome": aluno["nome"], "email": email, "senha": senha_temporaria,
+            "nome": nome, "email": email, "senha": senha_temporaria,
             "aluno_id": aluno_id,
             "codigo_hash": criar_hash_senha(codigo_bruto), "expira": expira,
         })
 
-    db.commit()
     # O código só aparece AQUI, uma vez. Não fica salvo em lugar nenhum.
     return {
         "email": email,
         "codigo": codigo_formatado,
         "valido_ate": expira.strftime("%d/%m/%Y %H:%M"),
     }
+
+@app.post("/alunos/{aluno_id}/gerar-acesso")
+def gerar_acesso(aluno_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    aluno = db.execute(text(
+        "SELECT id, nome, email FROM alunos WHERE id = :id"
+    ), {"id": aluno_id}).mappings().first()
+    if not aluno:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+    if not aluno["email"]:
+        raise HTTPException(status_code=400, detail="Aluno sem e-mail cadastrado, cadastra o e-mail antes")
+
+    acesso = _gerar_codigo_acesso(db, aluno_id, aluno["nome"], aluno["email"].strip().lower())
+    db.commit()
+    return acesso
 
 @app.post("/primeiro-acesso")
 def primeiro_acesso(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db)):
@@ -465,6 +490,5 @@ def primeiro_acesso(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db))
     db.commit()
 
     return {"mensagem": "Senha criada! Agora é só fazer login."}
-
 
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")
