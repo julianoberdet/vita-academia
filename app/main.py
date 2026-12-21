@@ -1,14 +1,16 @@
 import os
+import secrets
+from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
-from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest
+from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest, PrimeiroAcessoRequest
 from pydantic import BaseModel
 from app.vita import responder_vita
-from app.auth import fazer_login, verificar_token
+from app.auth import fazer_login, verificar_token, criar_hash_senha, verificar_senha
 
 load_dotenv()
 
@@ -317,7 +319,7 @@ def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
         "SELECT * FROM usuarios WHERE email = :email"
     ), {"email": usuario_logado}).mappings().first()
 
-    if not usuario or usuario["tipo"] != "aluno" or not usuario["aluno_id"] or not usuario["ativo"]:
+    if not usuario or usuario["tipo"] != "aluno" or not usuario["aluno_id"] or not usuario["ativo"] or usuario["primeiro_acesso"]:
         raise HTTPException(status_code=403, detail="Acesso só para alunos")
 
     aluno_id = usuario["aluno_id"]
@@ -349,5 +351,120 @@ def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
         "pagamentos": [dict(p) for p in pagamentos],
         "treinos": [dict(t) for t in treinos],
     }
+
+
+# === PRIMEIRO ACESSO DO ALUNO ===
+# Admin gera um código temporário, aluno usa uma vez e cria a senha dele.
+# No banco fica só o HASH do código, nunca o código em si.
+ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sem I, L, O, 0, 1 pra não confundir
+
+def gerar_codigo():
+    bruto = "".join(secrets.choice(ALFABETO_CODIGO) for _ in range(8))
+    return bruto, f"{bruto[:4]}-{bruto[4:]}"
+
+@app.post("/alunos/{aluno_id}/gerar-acesso")
+def gerar_acesso(aluno_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    aluno = db.execute(text(
+        "SELECT id, nome, email FROM alunos WHERE id = :id"
+    ), {"id": aluno_id}).mappings().first()
+    if not aluno:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+    if not aluno["email"]:
+        raise HTTPException(status_code=400, detail="Aluno sem e-mail cadastrado, cadastra o e-mail antes")
+
+    email = aluno["email"].strip().lower()
+
+    # Esse e-mail já é login de outra pessoa?
+    dono_email = db.execute(text(
+        "SELECT id, aluno_id, tipo FROM usuarios WHERE email = :email"
+    ), {"email": email}).mappings().first()
+    if dono_email and dono_email["aluno_id"] != aluno_id:
+        raise HTTPException(status_code=400, detail="Esse e-mail já pertence a outro login")
+
+    codigo_bruto, codigo_formatado = gerar_codigo()
+    expira = datetime.now() + timedelta(days=3)
+    # Senha temporária aleatória e impossível de adivinhar: ninguém loga com ela
+    senha_temporaria = criar_hash_senha(secrets.token_urlsafe(32))
+
+    existente = db.execute(text(
+        "SELECT id FROM usuarios WHERE aluno_id = :id"
+    ), {"id": aluno_id}).mappings().first()
+
+    if existente:
+        # Gerar de novo = resetar o acesso: código velho morre na hora
+        db.execute(text("""
+            UPDATE usuarios
+            SET nome = :nome, email = :email, senha_criptografada = :senha,
+                tipo = 'aluno', ativo = TRUE, primeiro_acesso = TRUE,
+                codigo_hash = :codigo_hash, codigo_expira = :expira, tentativas_codigo = 0
+            WHERE id = :id
+        """), {
+            "nome": aluno["nome"], "email": email, "senha": senha_temporaria,
+            "codigo_hash": criar_hash_senha(codigo_bruto), "expira": expira,
+            "id": existente["id"],
+        })
+    else:
+        db.execute(text("""
+            INSERT INTO usuarios
+                (nome, email, senha_criptografada, tipo, ativo, aluno_id,
+                 primeiro_acesso, codigo_hash, codigo_expira, tentativas_codigo)
+            VALUES
+                (:nome, :email, :senha, 'aluno', TRUE, :aluno_id,
+                 TRUE, :codigo_hash, :expira, 0)
+        """), {
+            "nome": aluno["nome"], "email": email, "senha": senha_temporaria,
+            "aluno_id": aluno_id,
+            "codigo_hash": criar_hash_senha(codigo_bruto), "expira": expira,
+        })
+
+    db.commit()
+    # O código só aparece AQUI, uma vez. Não fica salvo em lugar nenhum.
+    return {
+        "email": email,
+        "codigo": codigo_formatado,
+        "valido_ate": expira.strftime("%d/%m/%Y %H:%M"),
+    }
+
+@app.post("/primeiro-acesso")
+def primeiro_acesso(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db)):
+    # Mensagem sempre igual, pra não revelar se o e-mail existe ou não
+    erro = HTTPException(status_code=401, detail="E-mail ou código inválidos")
+
+    usuario = db.execute(text(
+        "SELECT * FROM usuarios WHERE email = :email"
+    ), {"email": dados.email}).mappings().first()
+
+    if not usuario or not usuario["ativo"] or not usuario["primeiro_acesso"] or not usuario["codigo_hash"]:
+        raise erro
+
+    if not usuario["codigo_expira"] or datetime.now() > usuario["codigo_expira"]:
+        raise HTTPException(status_code=401, detail="Código vencido, pede um novo na recepção")
+
+    if not verificar_senha(dados.codigo, usuario["codigo_hash"]):
+        tentativas = (usuario["tentativas_codigo"] or 0) + 1
+        if tentativas >= 5:
+            # 5 erros: código cancelado, só o admin gera outro
+            db.execute(text("""
+                UPDATE usuarios SET codigo_hash = NULL, codigo_expira = NULL, tentativas_codigo = :t
+                WHERE id = :id
+            """), {"t": tentativas, "id": usuario["id"]})
+        else:
+            db.execute(text(
+                "UPDATE usuarios SET tentativas_codigo = :t WHERE id = :id"
+            ), {"t": tentativas, "id": usuario["id"]})
+        db.commit()
+        raise erro
+
+    # Código certo: cria a senha do aluno e mata o código
+    db.execute(text("""
+        UPDATE usuarios
+        SET senha_criptografada = :senha, primeiro_acesso = FALSE,
+            codigo_hash = NULL, codigo_expira = NULL, tentativas_codigo = 0
+        WHERE id = :id
+    """), {"senha": criar_hash_senha(dados.nova_senha), "id": usuario["id"]})
+    db.commit()
+
+    return {"mensagem": "Senha criada! Agora é só fazer login."}
+
 
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")

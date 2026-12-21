@@ -8,7 +8,6 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 load_dotenv()
 
-
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
@@ -17,19 +16,22 @@ if not SECRET_KEY:
 ALGORITHM = "HS256"
 TEMPO_EXPIRA = 30
 
+# Hash falso só pra gastar o mesmo tempo quando o e-mail não existe
+HASH_FALSO = pwd_context.hash("senha-que-nao-existe")
 
 def criar_hash_senha(senha):
     return pwd_context.hash(senha)
 
-
 def verificar_senha(senha_digitada, senha_salva_no_banco):
-    return pwd_context.verify(senha_digitada, senha_salva_no_banco)
-
+    try:
+        return pwd_context.verify(senha_digitada, senha_salva_no_banco)
+    except Exception:
+        return False
 
 def buscar_usuario_por_email(db, email_digitado):
-    usuario = db.query(Usuario).filter(Usuario.email == email_digitado).first()
+    email = str(email_digitado or "").strip().lower()
+    usuario = db.query(Usuario).filter(Usuario.email == email).first()
     return usuario
-
 
 def criar_token(dados):
     dados_para_cracha = dados.copy()
@@ -38,17 +40,24 @@ def criar_token(dados):
     token = jwt.encode(dados_para_cracha, SECRET_KEY, algorithm=ALGORITHM)
     return token
 
-
 def fazer_login(email_digitado, senha_digitada, db):
     usuario = buscar_usuario_por_email(db, email_digitado)
+
     if not usuario:
+        # Gasta o mesmo tempo de uma conferência de verdade
+        verificar_senha(senha_digitada, HASH_FALSO)
         return None
 
     senha_correta = verificar_senha(senha_digitada, usuario.senha_criptografada)
     if not senha_correta:
         return None
 
-    token = criar_token({"sub": email_digitado, "cargo": usuario.tipo})
+    # Desativado não entra, e quem tá em primeiro acesso
+    # só entra criando a senha dele pelo código
+    if not usuario.ativo or usuario.primeiro_acesso:
+        return None
+
+    token = criar_token({"sub": usuario.email, "cargo": usuario.tipo})
     return {
         "token": token,
         "user": {
@@ -57,7 +66,6 @@ def fazer_login(email_digitado, senha_digitada, db):
             "cargo": usuario.tipo,
         },
     }
-
 
 security = HTTPBearer()
 def verificar_token(credenciais: HTTPAuthorizationCredentials = Depends(security)):
