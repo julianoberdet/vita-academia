@@ -47,6 +47,7 @@ def exigir_admin(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
 
     return usuario
 
+
 @app.get("/alunos")
 def listar_alunos(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     rows = db.execute(text("""
@@ -63,6 +64,7 @@ def listar_alunos(db: Session = Depends(get_db), usuario_logado: str = Depends(e
     """)).mappings().all()
     return [dict(r) for r in rows]
 
+
 @app.post("/alunos")
 def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     db.execute(text(
@@ -71,6 +73,7 @@ def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logad
     ), aluno.model_dump())
     db.commit()
     return {"mensagem": "Aluno criado com sucesso!"}
+
 
 @app.put("/alunos/{aluno_id}")
 def atualizar_aluno(aluno_id: int, aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
@@ -203,9 +206,10 @@ class VitaPergunta(BaseModel):
     pergunta: str
 
 @app.post("/vita")
-def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):
+def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     resposta = responder_vita(dados.pergunta, db)
     return {"resposta": resposta}
+
 
 @app.post("/login")
 def login(dados: LoginRequest, db: Session = Depends(get_db)):

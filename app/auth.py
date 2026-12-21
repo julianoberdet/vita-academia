@@ -48,7 +48,7 @@ def fazer_login(email_digitado, senha_digitada, db):
     if not senha_correta:
         return None
 
-    token = criar_token({"sub": email_digitado})
+    token = criar_token({"sub": email_digitado, "cargo": usuario.tipo})
     return {
         "token": token,
         "user": {
