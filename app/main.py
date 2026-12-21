@@ -13,6 +13,8 @@ from app.auth import fazer_login, verificar_token
 load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL não encontrada no .env!")
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -35,14 +37,13 @@ def get_db():
         db.close()
 
 # === TRAVA DO ADMIN ===
-# Igual à trava do aluno, só que virada:
-# confere no banco se quem tá logado é admin mesmo
+# Confere no banco se quem tá logado é admin mesmo E se tá ativo
 def exigir_admin(db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):
     usuario = db.execute(text(
         "SELECT * FROM usuarios WHERE email = :email"
     ), {"email": usuario_logado}).mappings().first()
 
-    if not usuario or usuario["tipo"] != "admin":
+    if not usuario or usuario["tipo"] != "admin" or not usuario["ativo"]:
         raise HTTPException(status_code=403, detail="Acesso só para administradores")
 
     return usuario
@@ -74,20 +75,30 @@ def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logad
 
 @app.put("/alunos/{aluno_id}")
 def atualizar_aluno(aluno_id: int, aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
-    db.execute(text(
+    resultado = db.execute(text(
         "UPDATE alunos SET nome=:nome, cpf=:cpf, email=:email, telefone=:telefone, "
         "data_nascimento=:data_nascimento, data_inicio=:data_inicio, "
         "plano_id=:plano_id, professor_id=:professor_id, status=:status "
         "WHERE id=:id"
     ), {**aluno.model_dump(), "id": aluno_id})
+    if resultado.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
     db.commit()
     return {"mensagem": "Aluno atualizado!"}
 
 @app.delete("/alunos/{aluno_id}")
 def excluir_aluno(aluno_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
-    # Apaga primeiro os pagamentos desse aluno
+    aluno = db.execute(text(
+        "SELECT id FROM alunos WHERE id = :id"
+    ), {"id": aluno_id}).mappings().first()
+    if not aluno:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+
+    # Apaga pagamentos, o LOGIN do aluno e por último o aluno.
+    # Sem apagar o login, a pessoa continuava entrando no sistema.
     db.execute(text("DELETE FROM pagamentos WHERE aluno_id = :id"), {"id": aluno_id})
-    # Agora apaga o aluno
+    db.execute(text("DELETE FROM treinos WHERE aluno_id = :id"), {"id": aluno_id})
+    db.execute(text("DELETE FROM usuarios WHERE aluno_id = :id"), {"id": aluno_id})
     db.execute(text("DELETE FROM alunos WHERE id = :id"), {"id": aluno_id})
     db.commit()
     return {"ok": True}
@@ -104,6 +115,12 @@ def listar_pagamentos(db: Session = Depends(get_db), usuario_logado: str = Depen
 
 @app.post("/pagamentos")
 def criar_pagamento(pag: PagamentoCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    aluno = db.execute(text(
+        "SELECT id FROM alunos WHERE id = :id"
+    ), {"id": pag.aluno_id}).mappings().first()
+    if not aluno:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado")
+
     db.execute(text(
         "INSERT INTO pagamentos (aluno_id, valor, data_vencimento, data_pagamento, situacao, descricao) "
         "VALUES (:aluno_id, :valor, :data_vencimento, :data_pagamento, :situacao, :descricao)"
@@ -117,28 +134,49 @@ def atualizar_pagamento(pagamento_id: int, pag: PagamentoCreate, db: Session = D
     antigo = db.execute(text(
         "SELECT * FROM pagamentos WHERE id = :id"
     ), {"id": pagamento_id}).mappings().first()
+    if not antigo:
+        raise HTTPException(status_code=404, detail="Pagamento não encontrado")
+
+    # Pagamento não muda de dono: o aluno_id é sempre o que já estava no banco
+    dados = pag.model_dump()
+    dados["aluno_id"] = antigo["aluno_id"]
 
     db.execute(text(
         "UPDATE pagamentos SET aluno_id=:aluno_id, valor=:valor, data_vencimento=:data_vencimento, "
         "data_pagamento=:data_pagamento, situacao=:situacao, descricao=:descricao "
         "WHERE id=:id"
-    ), {**pag.model_dump(), "id": pagamento_id})
+    ), {**dados, "id": pagamento_id})
 
-    # Só cria o próximo se AGORA virou pago e antes não era.
+    # ESTORNO: era pago e voltou pra pendente.
+    # Apaga o próximo pendente que nasceu naquela baixa, senão fica duplicado.
+    if antigo["situacao"] == "pago" and pag.situacao == "pendente":
+        proximo = db.execute(text("""
+            SELECT id FROM pagamentos
+            WHERE aluno_id = :aluno_id
+              AND situacao = 'pendente'
+              AND data_vencimento > :vencimento
+            ORDER BY data_vencimento ASC
+            LIMIT 1
+        """), {"aluno_id": antigo["aluno_id"], "vencimento": antigo["data_vencimento"]}).mappings().first()
+
+        if proximo:
+            db.execute(text("DELETE FROM pagamentos WHERE id = :id"), {"id": proximo["id"]})
+
+    # BAIXA: só cria o próximo se AGORA virou pago e antes não era.
     # Isso evita duplicar se tu editar um pagamento já pago.
-    if antigo and antigo["situacao"] != "pago" and pag.situacao == "pago":
+    if antigo["situacao"] != "pago" and pag.situacao == "pago":
         aluno = db.execute(text("""
             SELECT a.status, p.valor as plano_valor, p.duracao_dias
             FROM alunos a
             LEFT JOIN planos p ON p.id = a.plano_id
             WHERE a.id = :id
-        """), {"id": pag.aluno_id}).mappings().first()
+        """), {"id": antigo["aluno_id"]}).mappings().first()
 
         # Já existe um pagamento com vencimento depois desse? Então não cria outro
         ja_tem_proximo = db.execute(text("""
             SELECT COUNT(*) FROM pagamentos
             WHERE aluno_id = :aluno_id AND data_vencimento > :vencimento
-        """), {"aluno_id": pag.aluno_id, "vencimento": antigo["data_vencimento"]}).scalar()
+        """), {"aluno_id": antigo["aluno_id"], "vencimento": antigo["data_vencimento"]}).scalar()
 
         if aluno and aluno["status"] == "ativo" and aluno["duracao_dias"] and not ja_tem_proximo:
             # Plano de 30 dias = mesmo dia no mês que vem (15/12 vira 15/01, não 14/01)
@@ -155,7 +193,7 @@ def atualizar_pagamento(pagamento_id: int, pag: PagamentoCreate, db: Session = D
                 INSERT INTO pagamentos (aluno_id, valor, data_vencimento, data_pagamento, situacao, descricao)
                 VALUES (:aluno_id, :valor, :data_vencimento, NULL, 'pendente', :descricao)
             """), {
-                "aluno_id": pag.aluno_id,
+                "aluno_id": antigo["aluno_id"],
                 "valor": aluno["plano_valor"],
                 "data_vencimento": proximo_vencimento,
                 "descricao": antigo["descricao"],
@@ -166,6 +204,16 @@ def atualizar_pagamento(pagamento_id: int, pag: PagamentoCreate, db: Session = D
 
 @app.delete("/pagamentos/{pagamento_id}")
 def excluir_pagamento(pagamento_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    pagamento = db.execute(text(
+        "SELECT situacao FROM pagamentos WHERE id = :id"
+    ), {"id": pagamento_id}).mappings().first()
+
+    if not pagamento:
+        raise HTTPException(status_code=404, detail="Pagamento não encontrado")
+    # Trava no servidor, não só escondendo o botão na tela
+    if pagamento["situacao"] == "pago":
+        raise HTTPException(status_code=400, detail="Pagamento pago não pode ser excluído, use Estornar")
+
     db.execute(text("DELETE FROM pagamentos WHERE id = :id"), {"id": pagamento_id})
     db.commit()
     return {"mensagem": "Pagamento excluído!"}
@@ -186,7 +234,16 @@ def criar_plano(plano: PlanoCreate, db: Session = Depends(get_db), usuario_logad
 
 @app.delete("/planos/{plano_id}")
 def excluir_plano(plano_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
-    db.execute(text("DELETE FROM planos WHERE id = :id"), {"id": plano_id})
+    # Não deixa excluir plano que ainda tem aluno usando
+    usando = db.execute(text(
+        "SELECT COUNT(*) FROM alunos WHERE plano_id = :id"
+    ), {"id": plano_id}).scalar()
+    if usando:
+        raise HTTPException(status_code=400, detail="Esse plano ainda tem alunos, não dá pra excluir")
+
+    resultado = db.execute(text("DELETE FROM planos WHERE id = :id"), {"id": plano_id})
+    if resultado.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Plano não encontrado")
     db.commit()
     return {"mensagem": "Plano excluído!"}
 
@@ -238,10 +295,6 @@ def relatorios(db: Session = Depends(get_db), usuario_logado: str = Depends(exig
         "por_plano": [dict(r) for r in por_plano],
     }
 
-@app.get("/api/relatorios")
-def relatorios_api(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
-    return relatorios(db)
-
 class VitaPergunta(BaseModel):
     pergunta: str
 
@@ -264,20 +317,23 @@ def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
         "SELECT * FROM usuarios WHERE email = :email"
     ), {"email": usuario_logado}).mappings().first()
 
-    if not usuario or usuario["tipo"] != "aluno" or not usuario["aluno_id"]:
+    if not usuario or usuario["tipo"] != "aluno" or not usuario["aluno_id"] or not usuario["ativo"]:
         raise HTTPException(status_code=403, detail="Acesso só para alunos")
 
     aluno_id = usuario["aluno_id"]
 
+    # Só os campos que a tela do aluno usa, nada de CPF e afins passeando
     aluno = db.execute(text("""
-        SELECT a.*, p.nome as plano_nome, p.valor as plano_valor, p.duracao_dias as plano_duracao_dias
+        SELECT a.id, a.nome, a.email, a.telefone, a.data_inicio, a.status,
+               p.nome as plano_nome, p.valor as plano_valor, p.duracao_dias as plano_duracao_dias
         FROM alunos a
         LEFT JOIN planos p ON p.id = a.plano_id
         WHERE a.id = :id
     """), {"id": aluno_id}).mappings().first()
 
     pagamentos = db.execute(text("""
-        SELECT * FROM pagamentos
+        SELECT id, valor, data_vencimento, data_pagamento, situacao, descricao
+        FROM pagamentos
         WHERE aluno_id = :id
         ORDER BY data_vencimento DESC
     """), {"id": aluno_id}).mappings().all()
