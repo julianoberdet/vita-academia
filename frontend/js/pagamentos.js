@@ -1,4 +1,4 @@
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "";
 let listaAlunos = [];
 let listaPagamentos = [];
 let filtroAtual = 'pendente';   // a tela abre nos pendentes

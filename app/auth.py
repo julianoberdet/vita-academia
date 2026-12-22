@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 from app.models import Usuario
 from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, Request, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 load_dotenv()
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -67,14 +66,9 @@ def fazer_login(email_digitado, senha_digitada, db):
         },
     }
 
-security = HTTPBearer(auto_error=False)
-def verificar_token(request: Request, credenciais: HTTPAuthorizationCredentials = Depends(security)):
-    # Token vem do cookie HttpOnly, que o JavaScript não consegue ler.
-    # O cabeçalho ainda é aceito por enquanto, pra não quebrar
-    # nada na transição. Na etapa 3 ele sai daqui.
+def verificar_token(request: Request):
+    # Token só vem do cookie HttpOnly, que o JavaScript não consegue ler.
     token = request.cookies.get("gymcontrol_token")
-    if not token and credenciais:
-        token = credenciais.credentials
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

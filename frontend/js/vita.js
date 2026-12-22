@@ -1,4 +1,4 @@
-const API_BASE_VITA = "http://127.0.0.1:8000";
+const API_BASE_VITA = "";
 
 function abrirVita(){
   let v = document.getElementById('vita-box');

@@ -1,4 +1,4 @@
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "";
 
 function sair() {
   localStorage.removeItem("gymcontrol_token");
@@ -18,11 +18,6 @@ async function carregarPlano() {
   const estado = document.getElementById("estado");
   const detalhes = document.getElementById("detalhes");
 
-  // Sem token, nem tenta: volta pro login
-  if (!localStorage.getItem("gymcontrol_token")) {
-    window.location.href = "/login.html";
-    return;
-  }
 
   try {
     const res = await fetch(`${API_BASE}/aluno/inicio`, {

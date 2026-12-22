@@ -1,4 +1,4 @@
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "";
 
 async function carregar(){
   let alunos = await fetch(`${API_BASE}/alunos`, { headers: headersAuth() }).then(r => r.json());

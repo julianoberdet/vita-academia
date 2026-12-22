@@ -1,7 +1,7 @@
-const token = localStorage.getItem("gymcontrol_token");
-if (!token) {
-  window.location.href = "/login.html";
-}
+// O token não fica mais no localStorage. Ele vai no cookie HttpOnly
+// que o servidor manda no /login, e o JavaScript não consegue ler.
+// Quem barra quem não tá logado é o servidor, respondendo 401,
+// e esse arquivo já trata o 401 mandando pro login.
 
 // Controle de acesso por perfil: cada cargo na sua área
 const cargo = localStorage.getItem("gymcontrol_cargo");
@@ -19,25 +19,31 @@ if (cargo === "admin" && (naAreaDoAluno || naAreaDoProfessor)) {
   window.location.href = "/dashboard.html";
 }
 if (!["admin", "professor", "aluno"].includes(cargo)) {
-  localStorage.removeItem("gymcontrol_token");
   localStorage.removeItem("gymcontrol_user");
   localStorage.removeItem("gymcontrol_cargo");
   window.location.href = "/login.html";
 }
 
-// Cabeçalho de autenticação para as requisições à API
+// Cabeçalho para as requisições à API
+// O token não vai mais no cabeçalho, vai no cookie HttpOnly
+// que o navegador manda sozinho. A função continua existindo
+// pra não quebrar os arquivos que chamam ela.
 function headersAuth(extra = {}) {
-  return { ...extra, "Authorization": "Bearer " + token };
+  return { ...extra };
 }
 
-// Sessão expirada: limpa os dados locais e retorna ao login
+// Sessão expirada ou sem permissão: limpa os dados locais
+// e retorna ao login. 401 é token vencido ou ausente,
+// 403 é cargo errado, tipo aluno tentando abrir tela de admin.
 const fetchOriginal = window.fetch;
+let jaVoltandoProLogin = false;
 window.fetch = async function(...args){
   let resposta = await fetchOriginal(...args);
-  if(resposta.status === 401){
-    localStorage.removeItem("gymcontrol_token");
+  if((resposta.status === 401 || resposta.status === 403) && !jaVoltandoProLogin){
+    jaVoltandoProLogin = true;
     localStorage.removeItem("gymcontrol_user");
     localStorage.removeItem("gymcontrol_cargo");
+    alert("Sessão expirada ou sem permissão. Faça login de novo.");
     window.location.href = "/login.html";
   }
   return resposta;
@@ -105,8 +111,9 @@ function avatarHTML(nome){
 }
 
 // Encerramento da sessão
-function sair(){
-  localStorage.removeItem("gymcontrol_token");
+// O cookie é HttpOnly, então quem apaga ele é o servidor, no /logout
+async function sair(){
+  try { await fetchOriginal("/logout", { method: "POST" }); } catch(e) {}
   localStorage.removeItem("gymcontrol_user");
   localStorage.removeItem("gymcontrol_cargo");
   window.location.href = "/login.html";

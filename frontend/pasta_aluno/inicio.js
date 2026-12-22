@@ -1,10 +1,7 @@
-const API_BASE = "http://127.0.0.1:8000";
-
-function sair(){
-  localStorage.removeItem("gymcontrol_token");
-  localStorage.removeItem("gymcontrol_user");
-  window.location.href = "/login.html";
-}
+// Sem API_BASE: endereço relativo funciona no teu computador
+// e continua funcionando quando hospedar, sem trocar nada.
+// O sair() repetido saiu daqui, quem cuida disso é o auth.js,
+// que chama o /logout pra apagar o cookie.
 
 function dataBR(d){
   return d ? d.split('T')[0].split('-').reverse().join('/') : '-';
@@ -22,7 +19,7 @@ function esc(v){
 }
 
 async function carregar(){
-  let r = await fetch(`${API_BASE}/aluno/inicio`, { headers: headersAuth() }).then(res => res.json());
+  let r = await fetch("/aluno/inicio", { headers: headersAuth() }).then(res => res.json());
   let a = r.aluno || {};
   let hoje = new Date().toISOString().split('T')[0];
 

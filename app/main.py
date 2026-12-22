@@ -333,11 +333,13 @@ def login(dados: LoginRequest, response: Response, db: Session = Depends(get_db)
     resultado = fazer_login(dados.email, dados.senha, db)
     if resultado is None:
         raise HTTPException(status_code=401, detail="Email ou senha inválidos")
-    # Token vai num cookie que o JavaScript não consegue ler.
+    # Tira o token da resposta: ele só vai no cookie, nunca no corpo,
+    # senão o JavaScript consegue ler ele na hora do login.
     # secure=True entra quando tiver HTTPS na hospedagem.
+    token = resultado.pop("token")
     response.set_cookie(
         key="gymcontrol_token",
-        value=resultado["token"],
+        value=token,
         httponly=True,
         samesite="lax",
         max_age=30 * 60,

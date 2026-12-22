@@ -1,4 +1,4 @@
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "";
 let todosPlanos = [];
 function abrirForm(){ document.getElementById('form-plano').style.display = 'block'; }
 function fecharForm(){ document.getElementById('form-plano').style.display = 'none'; document.getElementById('msg-form').innerText = ''; }
