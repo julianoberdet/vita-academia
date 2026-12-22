@@ -4,7 +4,7 @@ from jose import jwt
 from datetime import datetime, timedelta, timezone
 from app.models import Usuario
 from dotenv import load_dotenv
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 load_dotenv()
 
@@ -67,9 +67,20 @@ def fazer_login(email_digitado, senha_digitada, db):
         },
     }
 
-security = HTTPBearer()
-def verificar_token(credenciais: HTTPAuthorizationCredentials = Depends(security)):
-    token = credenciais.credentials
+security = HTTPBearer(auto_error=False)
+def verificar_token(request: Request, credenciais: HTTPAuthorizationCredentials = Depends(security)):
+    # Token vem do cookie HttpOnly, que o JavaScript não consegue ler.
+    # O cabeçalho ainda é aceito por enquanto, pra não quebrar
+    # nada na transição. Na etapa 3 ele sai daqui.
+    token = request.cookies.get("gymcontrol_token")
+    if not token and credenciais:
+        token = credenciais.credentials
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Não logado",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         email = payload.get("sub")

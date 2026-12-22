@@ -2,12 +2,12 @@ import os
 import secrets
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
-from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest, PrimeiroAcessoRequest, EsqueciSenhaRequest, ProfessorCreate, TreinoCreate
+from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest, PrimeiroAcessoRequest, EsqueciSenhaRequest, ProfessorCreate, TreinoCreate, ConfiguracaoUpdate
 from app.email_utils import enviar_codigo
 from pydantic import BaseModel
 from app.vita import responder_vita
@@ -329,11 +329,26 @@ def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db), usuario_l
     return {"resposta": resposta}
 
 @app.post("/login")
-def login(dados: LoginRequest, db: Session = Depends(get_db)):
+def login(dados: LoginRequest, response: Response, db: Session = Depends(get_db)):
     resultado = fazer_login(dados.email, dados.senha, db)
     if resultado is None:
         raise HTTPException(status_code=401, detail="Email ou senha inválidos")
+    # Token vai num cookie que o JavaScript não consegue ler.
+    # secure=True entra quando tiver HTTPS na hospedagem.
+    response.set_cookie(
+        key="gymcontrol_token",
+        value=resultado["token"],
+        httponly=True,
+        samesite="lax",
+        max_age=30 * 60,
+        path="/",
+    )
     return resultado
+
+@app.post("/logout")
+def logout(response: Response):
+    response.delete_cookie(key="gymcontrol_token", path="/")
+    return {"ok": True}
 
 @app.get("/aluno/inicio")
 def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):
@@ -732,5 +747,27 @@ def professor_excluir_treino(treino_id: int, db: Session = Depends(get_db), usua
         raise HTTPException(status_code=404, detail="Treino não encontrado")
     db.commit()
     return {"ok": True}
+
+# === CONFIGURAÇÕES DA ACADEMIA ===
+@app.get("/configuracoes")
+def buscar_configuracoes(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    cfg = db.execute(text(
+        "SELECT nome, telefone, email, endereco FROM configuracoes WHERE id = 1"
+    )).mappings().first()
+    if not cfg:
+        return {"nome": "GymControl", "telefone": None, "email": None, "endereco": None}
+    return dict(cfg)
+
+@app.put("/configuracoes")
+def salvar_configuracoes(cfg: ConfiguracaoUpdate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    db.execute(text("""
+        INSERT INTO configuracoes (id, nome, telefone, email, endereco)
+        VALUES (1, :nome, :telefone, :email, :endereco)
+        ON DUPLICATE KEY UPDATE
+            nome = VALUES(nome), telefone = VALUES(telefone),
+            email = VALUES(email), endereco = VALUES(endereco)
+    """), cfg.model_dump())
+    db.commit()
+    return {"mensagem": "Configurações salvas!"}
 
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")

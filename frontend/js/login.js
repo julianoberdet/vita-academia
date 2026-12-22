@@ -61,7 +61,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            localStorage.setItem("gymcontrol_token", dados.token);
+            // O token não é mais salvo aqui. Ele vai no cookie HttpOnly
+            // que o servidor manda no /login, e o JavaScript não lê ele.
+            // Nome e cargo ficam, não são segredo, só servem pra tela.
             localStorage.setItem("gymcontrol_user", JSON.stringify(dados.user));
             localStorage.setItem("gymcontrol_cargo", dados.user.cargo);
 

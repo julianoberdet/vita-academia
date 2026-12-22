@@ -1,6 +1,7 @@
 from pydantic import BaseModel, field_validator
 from typing import Optional
 from datetime import date
+import re
 
 class AlunoCreate(BaseModel):
     nome: str
@@ -236,3 +237,35 @@ class TreinoCreate(BaseModel):
         if len(v) < 2:
             raise ValueError("Preencha o título e os exercícios")
         return v
+
+
+class ConfiguracaoUpdate(BaseModel):
+    nome: str
+    telefone: Optional[str] = None
+    email: Optional[str] = None
+    endereco: Optional[str] = None
+
+    @field_validator("nome")
+    @classmethod
+    def nome_obrigatorio(cls, v):
+        v = v.strip()
+        if len(v) < 2:
+            raise ValueError("Informe o nome da academia")
+        return v
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def email_valido(cls, v):
+        if v is None or str(v).strip() == "":
+            return None
+        v = str(v).strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", v):
+            raise ValueError("E-mail inválido")
+        return v
+
+    @field_validator("telefone", "endereco", mode="before")
+    @classmethod
+    def texto_ou_none(cls, v):
+        if v is None or str(v).strip() == "":
+            return None
+        return str(v).strip()

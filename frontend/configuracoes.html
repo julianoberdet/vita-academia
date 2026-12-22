@@ -4,11 +4,26 @@
 <meta charset="UTF-8">
 <title>GymControl - Configurações</title>
 <link rel="stylesheet" href="css/style.css">
+<style>
+  .titulo-secao { display:flex; align-items:center; gap:9px; }
+  .titulo-secao svg { width:19px; height:19px; stroke:#7c3aed; }
+  .linha-info {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:11px 2px; border-bottom:1px solid #f1f5f9; font-size:14px;
+  }
+  .linha-info:last-child { border-bottom:none; }
+  .linha-info span { color:#64748b; }
+  .linha-info b { color:#1e293b; font-weight:600; }
+  .status-ok { display:inline-flex; align-items:center; gap:7px; }
+  .status-ok::before {
+    content:''; width:8px; height:8px; border-radius:50%; background:#10b981;
+  }
+  #info-banco { color:#475569; font-size:14px; margin-top:14px; }
+</style>
 </head>
 <body>
-
 <div class="sidebar">
-  <div style="padding: 24px 20px 10px;">
+    <div style="padding: 24px 20px 10px;">
   <span style="font-weight:800; font-size:24px; color:white; letter-spacing:0.5px;">GymControl</span>
   <div style="width:36px; height:4px; border-radius:99px; margin-top:6px;"></div>
 </div>
@@ -47,41 +62,47 @@
     </a>
 
     <a class="sair" onclick="sair()">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"  stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line  x1="21" x2="9" y1="12" y2="12"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
     Sair
     </a>
 </div>
 
 <div class="main">
-  <div class="topo">
-    <div><h2>Configurações</h2><p class="subtitulo">Dados da sua academia</p></div>
-  </div>
+  <div class="topo"><div><h2>Configurações</h2><p class="subtitulo">Dados da academia e do sistema</p></div></div>
 
-  <div class="form" style="display:block">
-    <h3>🏋️ Minha Academia</h3>
+  <div class="secao">
+    <h3 class="titulo-secao">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+      Minha Academia
+    </h3>
     <div class="form-grid">
-      <div><label>Nome da Academia</label><input id="cfg-nome" placeholder="Ex: GymControl"></div>
+      <div><label>Nome da Academia</label><input id="cfg-nome" placeholder="Ex: GymControl Academia"></div>
       <div><label>Telefone / WhatsApp</label><input id="cfg-telefone" placeholder="Ex: (53) 99999-9999"></div>
-      <div><label>E-mail</label><input id="cfg-email" placeholder="Ex: contato@academia.com"></div>
-      <div><label>Endereço</label><input id="cfg-endereco" placeholder="Ex: Rua das Flores, 123 - Pelotas"></div>
+      <div><label>E-mail</label><input id="cfg-email" type="email" placeholder="Ex: contato@academia.com"></div>
+      <div><label>Endereço</label><input id="cfg-endereco" placeholder="Ex: Rua das Flores, 123 - Centro"></div>
     </div>
     <div class="form-botoes">
-      <button class="btn" onclick="salvarConfig()">💾 Salvar</button>
+      <button class="btn" id="btn-salvar-config" onclick="salvarConfig()">Salvar</button>
     </div>
     <p id="msg-config" class="msg-form"></p>
   </div>
 
-  <div class="box">
-    <h3>ℹ️ Sobre o sistema</h3>
-    <p><b>Sistema:</b> GymControl + Vita</p>
-    <p><b>Banco:</b> vita_db</p>
-    <p><b>API:</b> http://127.0.0.1:8000</p>
-    <p><b>Versão:</b> 1.0 - Pelotas/RS</p>
+  <div class="secao">
+    <h3 class="titulo-secao">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+      Sobre o Sistema
+    </h3>
+    <div class="linha-info"><span>Sistema</span><b>GymControl</b></div>
+    <div class="linha-info"><span>Versão</span><b>1.0</b></div>
+    <div class="linha-info"><span>Status</span><b class="status-ok">Online</b></div>
     <p id="info-banco">Carregando dados...</p>
   </div>
 </div>
 
-<button id="vita-botao" onclick="abrirVita()">💬</button>
+<!-- Chat da Vita -->
+<button id="vita-botao" onclick="abrirVita()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>
+</button>
 
 <div id="vita-box">
   <div class="vita-header">

@@ -29,15 +29,18 @@ async function carregar(){
 
   document.getElementById('meus-alunos').innerHTML = r.alunos.length ? r.alunos.map(a => `
     <div class="linha">
-      <span><b>${esc(a.nome)}</b><br>${esc(a.plano_nome || 'Sem plano')}</span>
+      <span><b class="linha-nome">${esc(a.nome)}</b><br>${esc(a.plano_nome || 'Sem plano')}</span>
       <span class="${a.status === 'ativo' ? 'badge-ativo' : 'badge-pendente'}">${esc(a.status || '-')}</span>
     </div>
   `).join('') : '<p class="texto-vazio-aluno">Você ainda não tem alunos. Pede pra recepção vincular alunos a você.</p>';
 
   document.getElementById('treinos-recentes').innerHTML = r.treinos.length ? r.treinos.map(t => `
-    <div class="linha">
-      <span><b>${esc(t.titulo)}</b> - ${esc(t.aluno_nome || '')}<br>${esc(t.exercicios || '')}</span>
-      <span>${dataBR(t.data_treino)}</span>
+    <div class="treino-item">
+      <div class="treino-topo">
+        <b>${esc(t.titulo)} - ${esc(t.aluno_nome || '')}</b>
+        <small>${dataBR(t.data_treino)}</small>
+      </div>
+      <p>${esc(t.exercicios || '')}</p>
     </div>
   `).join('') : '<p class="texto-vazio-aluno">Você ainda não montou nenhum treino.</p>';
 }
