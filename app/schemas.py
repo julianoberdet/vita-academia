@@ -180,3 +180,59 @@ class EsqueciSenhaRequest(BaseModel):
     @classmethod
     def limpar_email_esqueci(cls, v):
         return str(v or "").strip().lower()
+
+
+class ProfessorCreate(BaseModel):
+    nome: str
+    email: Optional[str] = None
+    telefone: Optional[str] = None
+    especialidade: Optional[str] = None
+    status: Optional[str] = "ativo"
+
+    @field_validator("nome", mode="before")
+    @classmethod
+    def limpar_nome_professor(cls, v):
+        v = str(v or "").strip()
+        if len(v) < 2:
+            raise ValueError("Nome muito curto")
+        return v
+
+    @field_validator("telefone", "especialidade", mode="before")
+    @classmethod
+    def empty_str_to_none_professor(cls, v):
+        if v == "":
+            return None
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def limpar_email_professor(cls, v):
+        if v == "" or v is None:
+            return None
+        v = str(v).strip().lower()
+        if "@" not in v or "." not in v.split("@")[-1]:
+            raise ValueError("E-mail inválido")
+        return v
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def validar_status_professor(cls, v):
+        if v == "" or v is None:
+            return "ativo"
+        v = str(v).strip().lower()
+        if v not in ("ativo", "inativo"):
+            raise ValueError("Status deve ser ativo ou inativo")
+        return v
+
+class TreinoCreate(BaseModel):
+    aluno_id: int
+    titulo: str
+    exercicios: str
+
+    @field_validator("titulo", "exercicios", mode="before")
+    @classmethod
+    def limpar_texto_treino(cls, v):
+        v = str(v or "").strip()
+        if len(v) < 2:
+            raise ValueError("Preencha o título e os exercícios")
+        return v

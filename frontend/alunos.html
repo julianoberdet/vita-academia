@@ -22,6 +22,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.5M17.5 14.8c2 .8 3 2.5 3 5.2"/></svg>
         Alunos
     </a>
+        <a href="professores.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.5-5.5 7-5.5s6.2 2 7 5.5"/></svg>
+        Professores
+    </a>
     <a href="pagamentos.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
         Pagamentos
@@ -68,7 +72,7 @@
       <div><label>Telefone</label><input id="f-telefone"></div>
       <div><label>Plano</label><select id="f-plano"><option value="">Sem plano</option></select></div>
       <div><label>Data de Início</label><input id="f-inicio" type="date"></div>
-      <div><label>Professor (ID)</label><input id="f-professor" type="number" placeholder="Ex: 1"></div>
+      <div><label>Professor</label><select id="f-professor"><option value="">Sem professor</option></select></div>
       <div><label>Status</label><select id="f-status"><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
     </div>
     <div class="form-botoes">
@@ -79,7 +83,7 @@
   </div>
 
   <table>
-    <thead><tr><th>Aluno</th><th>Telefone</th><th>Plano</th><th>Início</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><th>Aluno</th><th>Telefone</th><th>Plano</th><th>Professor</th><th>Início</th><th>Status</th><th></th></tr></thead>
     <tbody id="lista-alunos"></tbody>
   </table>
   <p id="vazio" class="texto-vazio">Nenhum aluno encontrado.</p>

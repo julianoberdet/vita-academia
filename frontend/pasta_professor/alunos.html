@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GymControl - Meus Alunos</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .btn-treino {
+    display:inline-block; border:none; background:#10b981; color:white;
+    padding:7px 14px; border-radius:8px; cursor:pointer; font-weight:bold;
+    text-decoration:none; font-size:13px;
+  }
+  .btn-treino:hover { filter:brightness(1.1); }
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="logo">
+    <span class="logo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg></span>
+    <h1>GymControl</h1>
+  </div>
+  <a href="inicio.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg> Início</a>
+  <a href="alunos.html" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6.5M18.5 15.3c1.6.7 2.7 2.2 3 4.7"/></svg> Meus Alunos</a>
+  <a href="treino.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg> Montar Treino</a>
+  <a class="sair" onclick="sair()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg> Sair</a>
+</div>
+<div class="main">
+  <div class="topo"><div><h2>Meus Alunos</h2><p class="subtitulo" id="resumo-alunos">Carregando...</p></div></div>
+  <div class="secao"><h3>Alunos vinculados a você</h3><div id="lista-alunos">Carregando...</div></div>
+</div>
+<script src="../js/auth.js"></script>
+<script src="alunos.js"></script>
+</body>
+</html>

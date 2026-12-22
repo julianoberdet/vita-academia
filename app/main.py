@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
-from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest, PrimeiroAcessoRequest, EsqueciSenhaRequest
+from app.schemas import AlunoCreate, PagamentoCreate, PlanoCreate, LoginRequest, PrimeiroAcessoRequest, EsqueciSenhaRequest, ProfessorCreate, TreinoCreate
 from app.email_utils import enviar_codigo
 from pydantic import BaseModel
 from app.vita import responder_vita
@@ -350,9 +350,11 @@ def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
     # Só os campos que a tela do aluno usa, nada de CPF e afins passeando
     aluno = db.execute(text("""
         SELECT a.id, a.nome, a.email, a.telefone, a.data_inicio, a.status,
-               p.nome as plano_nome, p.valor as plano_valor, p.duracao_dias as plano_duracao_dias
+               p.nome as plano_nome, p.valor as plano_valor, p.duracao_dias as plano_duracao_dias,
+               pr.nome as professor_nome
         FROM alunos a
         LEFT JOIN planos p ON p.id = a.plano_id
+        LEFT JOIN professores pr ON pr.id = a.professor_id
         WHERE a.id = :id
     """), {"id": aluno_id}).mappings().first()
 
@@ -364,9 +366,12 @@ def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
     """), {"id": aluno_id}).mappings().all()
 
     treinos = db.execute(text("""
-        SELECT * FROM treinos
-        WHERE aluno_id = :id
-        ORDER BY data_treino DESC
+        SELECT t.id, t.titulo, t.exercicios, t.data_treino,
+               pr.nome AS professor_nome
+        FROM treinos t
+        LEFT JOIN professores pr ON pr.id = t.professor_id
+        WHERE t.aluno_id = :id
+        ORDER BY t.data_treino DESC, t.id DESC
     """), {"id": aluno_id}).mappings().all()
 
     return {
@@ -375,23 +380,28 @@ def aluno_inicio(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
         "treinos": [dict(t) for t in treinos],
     }
 
-# === PRIMEIRO ACESSO DO ALUNO ===
-# Admin gera um código temporário, aluno usa uma vez e cria a senha dele.
-# No banco fica só o HASH do código, nunca o código em si.
+# === PRIMEIRO ACESSO ===
+# Admin gera um código temporário, a pessoa usa uma vez e cria a senha dela.
+# Serve pra aluno e professor. No banco fica só o HASH do código.
 ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sem I, L, O, 0, 1 pra não confundir
 
 def gerar_codigo():
     bruto = "".join(secrets.choice(ALFABETO_CODIGO) for _ in range(8))
     return bruto, f"{bruto[:4]}-{bruto[4:]}"
 
-def _gerar_codigo_acesso(db: Session, aluno_id: int, nome: str, email: str):
-    """Gera código novo pro aluno. NÃO dá commit, quem chama decide.
-    Serve pro botão de reenviar E pro cadastro automático."""
+def _gerar_codigo_acesso(db: Session, pessoa_id: int, nome: str, email: str, tipo: str = "aluno"):
+    """Gera código novo. NÃO dá commit, quem chama decide.
+    tipo = 'aluno' ou 'professor'."""
+    if tipo not in ("aluno", "professor"):
+        raise HTTPException(status_code=400, detail="Tipo inválido")
+    # A coluna vem dessa conferência acima, nunca do usuário
+    coluna = "aluno_id" if tipo == "aluno" else "professor_id"
+
     # Esse e-mail já é login de outra pessoa?
     dono_email = db.execute(text(
-        "SELECT id, aluno_id FROM usuarios WHERE email = :email"
+        f"SELECT id, {coluna} AS dono_id FROM usuarios WHERE email = :email"
     ), {"email": email}).mappings().first()
-    if dono_email and dono_email["aluno_id"] != aluno_id:
+    if dono_email and dono_email["dono_id"] != pessoa_id:
         raise HTTPException(status_code=400, detail="Esse e-mail já pertence a outro login")
 
     codigo_bruto, codigo_formatado = gerar_codigo()
@@ -400,33 +410,33 @@ def _gerar_codigo_acesso(db: Session, aluno_id: int, nome: str, email: str):
     senha_temporaria = criar_hash_senha(secrets.token_urlsafe(32))
 
     existente = db.execute(text(
-        "SELECT id FROM usuarios WHERE aluno_id = :id"
-    ), {"id": aluno_id}).mappings().first()
+        f"SELECT id FROM usuarios WHERE {coluna} = :id"
+    ), {"id": pessoa_id}).mappings().first()
 
     if existente:
         # Gerar de novo = resetar o acesso: código velho morre na hora
         db.execute(text("""
             UPDATE usuarios
             SET nome = :nome, email = :email, senha_criptografada = :senha,
-                tipo = 'aluno', ativo = TRUE, primeiro_acesso = TRUE,
+                tipo = :tipo, ativo = TRUE, primeiro_acesso = TRUE,
                 codigo_hash = :codigo_hash, codigo_expira = :expira, tentativas_codigo = 0
             WHERE id = :id
         """), {
-            "nome": nome, "email": email, "senha": senha_temporaria,
+            "nome": nome, "email": email, "senha": senha_temporaria, "tipo": tipo,
             "codigo_hash": criar_hash_senha(codigo_bruto), "expira": expira,
             "id": existente["id"],
         })
     else:
-        db.execute(text("""
+        db.execute(text(f"""
             INSERT INTO usuarios
-                (nome, email, senha_criptografada, tipo, ativo, aluno_id,
+                (nome, email, senha_criptografada, tipo, ativo, {coluna},
                  primeiro_acesso, codigo_hash, codigo_expira, tentativas_codigo)
             VALUES
-                (:nome, :email, :senha, 'aluno', TRUE, :aluno_id,
+                (:nome, :email, :senha, :tipo, TRUE, :pessoa_id,
                  TRUE, :codigo_hash, :expira, 0)
         """), {
-            "nome": nome, "email": email, "senha": senha_temporaria,
-            "aluno_id": aluno_id,
+            "nome": nome, "email": email, "senha": senha_temporaria, "tipo": tipo,
+            "pessoa_id": pessoa_id,
             "codigo_hash": criar_hash_senha(codigo_bruto), "expira": expira,
         })
 
@@ -481,7 +491,7 @@ def primeiro_acesso(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db))
         db.commit()
         raise erro
 
-    # Código certo: cria a senha do aluno e mata o código
+    # Código certo: cria a senha e mata o código
     db.execute(text("""
         UPDATE usuarios
         SET senha_criptografada = :senha, primeiro_acesso = FALSE,
@@ -491,7 +501,6 @@ def primeiro_acesso(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db))
     db.commit()
 
     return {"mensagem": "Senha criada! Agora é só fazer login."}
-
 
 # === ESQUECI MINHA SENHA ===
 @app.post("/esqueci-senha")
@@ -570,5 +579,158 @@ def redefinir_senha(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db))
 
     return {"mensagem": "Senha redefinida! Agora é só fazer login."}
 
-    
+# === PROFESSORES (admin cadastra) ===
+@app.get("/professores")
+def listar_professores(db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    rows = db.execute(text("""
+        SELECT p.*, COUNT(a.id) AS qtd_alunos
+        FROM professores p
+        LEFT JOIN alunos a ON a.professor_id = p.id
+        GROUP BY p.id
+        ORDER BY p.id
+    """)).mappings().all()
+    return [dict(r) for r in rows]
+
+@app.post("/professores")
+def criar_professor(professor: ProfessorCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    if professor.email:
+        dono_email = db.execute(text(
+            "SELECT id FROM usuarios WHERE email = :email"
+        ), {"email": professor.email}).mappings().first()
+        if dono_email:
+            raise HTTPException(status_code=400, detail="Esse e-mail já pertence a outro login")
+
+    resultado = db.execute(text(
+        "INSERT INTO professores (nome, email, telefone, especialidade, status) "
+        "VALUES (:nome, :email, :telefone, :especialidade, :status)"
+    ), professor.model_dump())
+    professor_id = resultado.lastrowid
+
+    # Com e-mail: já gera o acesso na hora, igual ao aluno
+    acesso = None
+    if professor.email:
+        acesso = _gerar_codigo_acesso(db, professor_id, professor.nome, professor.email, tipo="professor")
+
+    db.commit()
+    return {"mensagem": "Professor criado com sucesso!", "id": professor_id, "acesso": acesso}
+
+@app.put("/professores/{professor_id}")
+def atualizar_professor(professor_id: int, professor: ProfessorCreate, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    resultado = db.execute(text(
+        "UPDATE professores SET nome=:nome, email=:email, telefone=:telefone, "
+        "especialidade=:especialidade, status=:status WHERE id=:id"
+    ), {**professor.model_dump(), "id": professor_id})
+    if resultado.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Professor não encontrado")
+    db.commit()
+    return {"mensagem": "Professor atualizado!"}
+
+@app.delete("/professores/{professor_id}")
+def excluir_professor(professor_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    professor = db.execute(text(
+        "SELECT id FROM professores WHERE id = :id"
+    ), {"id": professor_id}).mappings().first()
+    if not professor:
+        raise HTTPException(status_code=404, detail="Professor não encontrado")
+
+    # Aluno não some junto: só fica sem professor até o admin trocar
+    db.execute(text("UPDATE alunos SET professor_id = NULL WHERE professor_id = :id"), {"id": professor_id})
+    db.execute(text("UPDATE treinos SET professor_id = NULL WHERE professor_id = :id"), {"id": professor_id})
+    db.execute(text("DELETE FROM usuarios WHERE professor_id = :id"), {"id": professor_id})
+    db.execute(text("DELETE FROM professores WHERE id = :id"), {"id": professor_id})
+    db.commit()
+    return {"ok": True}
+
+@app.post("/professores/{professor_id}/gerar-acesso")
+def gerar_acesso_professor(professor_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
+    professor = db.execute(text(
+        "SELECT id, nome, email FROM professores WHERE id = :id"
+    ), {"id": professor_id}).mappings().first()
+    if not professor:
+        raise HTTPException(status_code=404, detail="Professor não encontrado")
+    if not professor["email"]:
+        raise HTTPException(status_code=400, detail="Professor sem e-mail cadastrado, cadastra o e-mail antes")
+
+    acesso = _gerar_codigo_acesso(db, professor_id, professor["nome"], professor["email"].strip().lower(), tipo="professor")
+    db.commit()
+    return acesso
+
+# === TRAVA DO PROFESSOR ===
+def exigir_professor(db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):
+    usuario = db.execute(text(
+        "SELECT * FROM usuarios WHERE email = :email"
+    ), {"email": usuario_logado}).mappings().first()
+
+    if not usuario or usuario["tipo"] != "professor" or not usuario["professor_id"] or not usuario["ativo"] or usuario["primeiro_acesso"]:
+        raise HTTPException(status_code=403, detail="Acesso só para professores")
+
+    return usuario
+
+@app.get("/professor/inicio")
+def professor_inicio(db: Session = Depends(get_db), usuario=Depends(exigir_professor)):
+    professor_id = usuario["professor_id"]
+
+    professor = db.execute(text("""
+        SELECT id, nome, email, telefone, especialidade, status
+        FROM professores WHERE id = :id
+    """), {"id": professor_id}).mappings().first()
+
+    # Só os alunos DELE. Nada de CPF, pagamento e afins passeando.
+    alunos = db.execute(text("""
+        SELECT a.id, a.nome, a.email, a.telefone, a.status, p.nome AS plano_nome
+        FROM alunos a
+        LEFT JOIN planos p ON p.id = a.plano_id
+        WHERE a.professor_id = :id
+        ORDER BY a.nome
+    """), {"id": professor_id}).mappings().all()
+
+    treinos = db.execute(text("""
+        SELECT t.id, t.titulo, t.exercicios, t.data_treino, a.nome AS aluno_nome
+        FROM treinos t
+        LEFT JOIN alunos a ON a.id = t.aluno_id
+        WHERE t.professor_id = :id
+        ORDER BY t.data_treino DESC, t.id DESC
+        LIMIT 10
+    """), {"id": professor_id}).mappings().all()
+
+    return {
+        "professor": dict(professor) if professor else None,
+        "alunos": [dict(a) for a in alunos],
+        "treinos": [dict(t) for t in treinos],
+    }
+
+@app.post("/professor/treinos")
+def professor_criar_treino(treino: TreinoCreate, db: Session = Depends(get_db), usuario=Depends(exigir_professor)):
+    professor_id = usuario["professor_id"]
+
+    # O aluno tem que ser DELE. Professor não monta treino pra aluno dos outros.
+    aluno = db.execute(text("""
+        SELECT id FROM alunos WHERE id = :aluno_id AND professor_id = :professor_id
+    """), {"aluno_id": treino.aluno_id, "professor_id": professor_id}).mappings().first()
+    if not aluno:
+        raise HTTPException(status_code=404, detail="Aluno não encontrado entre os seus alunos")
+
+    resultado = db.execute(text("""
+        INSERT INTO treinos (aluno_id, professor_id, titulo, exercicios, data_treino)
+        VALUES (:aluno_id, :professor_id, :titulo, :exercicios, CURDATE())
+    """), {
+        "aluno_id": treino.aluno_id,
+        "professor_id": professor_id,
+        "titulo": treino.titulo,
+        "exercicios": treino.exercicios,
+    })
+    db.commit()
+    return {"mensagem": "Treino criado com sucesso!", "id": resultado.lastrowid}
+
+@app.delete("/professor/treinos/{treino_id}")
+def professor_excluir_treino(treino_id: int, db: Session = Depends(get_db), usuario=Depends(exigir_professor)):
+    # Só apaga treino que ele mesmo montou
+    resultado = db.execute(text("""
+        DELETE FROM treinos WHERE id = :id AND professor_id = :professor_id
+    """), {"id": treino_id, "professor_id": usuario["professor_id"]})
+    if resultado.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Treino não encontrado")
+    db.commit()
+    return {"ok": True}
+
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")

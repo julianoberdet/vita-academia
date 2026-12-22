@@ -3,15 +3,26 @@ if (!token) {
   window.location.href = "/login.html";
 }
 
-// Controle de acesso por perfil: aluno e administrador em áreas separadas
+// Controle de acesso por perfil: cada cargo na sua área
 const cargo = localStorage.getItem("gymcontrol_cargo");
-const naAreaDoAluno = window.location.pathname.includes("/pasta_aluno/");
+const caminho = window.location.pathname;
+const naAreaDoAluno = caminho.includes("/pasta_aluno/");
+const naAreaDoProfessor = caminho.includes("/pasta_professor/");
 
 if (cargo === "aluno" && !naAreaDoAluno) {
   window.location.href = "/pasta_aluno/inicio.html";
 }
-if (cargo === "admin" && naAreaDoAluno) {
+if (cargo === "professor" && !naAreaDoProfessor) {
+  window.location.href = "/pasta_professor/inicio.html";
+}
+if (cargo === "admin" && (naAreaDoAluno || naAreaDoProfessor)) {
   window.location.href = "/dashboard.html";
+}
+if (!["admin", "professor", "aluno"].includes(cargo)) {
+  localStorage.removeItem("gymcontrol_token");
+  localStorage.removeItem("gymcontrol_user");
+  localStorage.removeItem("gymcontrol_cargo");
+  window.location.href = "/login.html";
 }
 
 // Cabeçalho de autenticação para as requisições à API
@@ -59,17 +70,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let partes = nome.trim().split(/\s+/);
   let iniciais = partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "");
-  let cargoTexto = cargo === "admin" ? "Administrador" : "Aluno";
+  const cargosTexto = { admin: "Administrador", professor: "Professor", aluno: "Aluno" };
+  let cargoTexto = cargosTexto[cargo] || "";
 
   let div = document.createElement("div");
   div.className = "usuario-topo";
   div.innerHTML = `
     <div class="usuario-avatar">${iniciais.toUpperCase()}</div>
     <div>
-      <div class="usuario-nome">${nome}</div>
+      <div class="usuario-nome"></div>
       <div class="usuario-cargo">${cargoTexto}</div>
     </div>
   `;
+  // Nome entra como texto, não como HTML
+  div.querySelector(".usuario-nome").textContent = nome;
 
   let topo = document.querySelector(".topo");
   if (topo) topo.appendChild(div);

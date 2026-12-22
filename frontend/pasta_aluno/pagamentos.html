@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GymControl - Meus Pagamentos</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="sidebar">
+  <div class="logo"><span class="logo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg></span><h1>GymControl</h1></div>
+  <a href="inicio.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</a>
+  <a href="plano.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Meu Plano</a>
+  <a href="pagamentos.html" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>Meus Pagamentos</a>
+  <a href="treino.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg>Meu Treino</a>
+  <a class="sair" onclick="sair()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>Sair</a>
+</div>
+
+<div class="main">
+  <div class="topo"><div><h2>Meus Pagamentos</h2><p class="subtitulo">Seu histórico de mensalidades</p></div></div>
+
+  <div class="cards">
+    <div class="card"><small>Total pago</small><h2 id="total-pago">-</h2><span>Mensalidades quitadas</span></div>
+    <div class="card"><small>A pagar</small><h2 id="total-pendente">-</h2><span>Ainda não vencidas</span></div>
+    <div class="card"><small>Em atraso</small><h2 id="total-atrasado">-</h2><span>Vencidas e não pagas</span></div>
+  </div>
+
+  <div class="secao">
+    <h3>Histórico</h3>
+    <div id="estado">Carregando...</div>
+    <div id="lista-pagamentos"></div>
+  </div>
+</div>
+
+<script src="../js/auth.js"></script>
+<script src="pagamentos.js"></script>
+</body>
+</html>

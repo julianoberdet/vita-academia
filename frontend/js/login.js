@@ -46,6 +46,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
+            // Cada cargo tem sua pasta. Cargo desconhecido não entra em lugar nenhum.
+            const destinos = {
+                admin: "dashboard.html",
+                professor: "pasta_professor/inicio.html",
+                aluno: "pasta_aluno/inicio.html"
+            };
+            const destino = destinos[dados.user.cargo];
+
+            if (!destino) {
+                mostrarMsg("Seu acesso ainda não foi liberado, fala com a recepção.");
+                btnEntrar.textContent = "Entrar →";
+                btnEntrar.disabled = false;
+                return;
+            }
+
             localStorage.setItem("gymcontrol_token", dados.token);
             localStorage.setItem("gymcontrol_user", JSON.stringify(dados.user));
             localStorage.setItem("gymcontrol_cargo", dados.user.cargo);
@@ -55,11 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             mostrarMsg("Login feito! Indo...", "#6ee7b7");
             setTimeout(() => {
-                if (dados.user.cargo === "admin") {
-                    window.location.href = "dashboard.html";
-                } else {
-                    window.location.href = "pasta_aluno/inicio.html";
-                }
+                window.location.href = destino;
             }, 800);
 
         } catch (e) {

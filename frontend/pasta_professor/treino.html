@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GymControl - Montar Treino</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .form-treino label { display:block; margin:14px 0 6px; font-weight:bold; }
+  .form-treino select, .form-treino input, .form-treino textarea {
+    width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;
+  }
+  .form-treino textarea { min-height:140px; resize:vertical; }
+  .form-treino button {
+    margin-top:16px; padding:11px 22px; border:none; border-radius:8px;
+    background:#10b981; color:white; font-weight:bold; cursor:pointer;
+  }
+  .form-treino button:disabled { opacity:.6; cursor:default; }
+  #mensagem { margin-top:10px; min-height:18px; }
+  .btn-excluir {
+    border:none; background:#fee2e2; color:#b91c1c; padding:6px 12px;
+    border-radius:8px; cursor:pointer; font-weight:bold;
+  }
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="logo">
+    <span class="logo-icone"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg></span>
+    <h1>GymControl</h1>
+  </div>
+  <a href="inicio.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg> Início</a>
+  <a href="alunos.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6.5M18.5 15.3c1.6.7 2.7 2.2 3 4.7"/></svg> Meus Alunos</a>
+  <a href="treino.html" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M3.5 9v6M17.5 6.5v11M20.5 9v6M6.5 12h11"/></svg> Montar Treino</a>
+  <a class="sair" onclick="sair()"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg> Sair</a>
+</div>
+<div class="main">
+  <div class="topo"><div><h2>Montar Treino</h2><p class="subtitulo">Escolha o aluno e monte o treino dele</p></div></div>
+
+  <div class="secao">
+    <h3>Novo Treino</h3>
+    <form class="form-treino" id="form-treino">
+      <label for="aluno">Aluno</label>
+      <select id="aluno" required>
+        <option value="">Carregando seus alunos...</option>
+      </select>
+
+      <label for="titulo">Título</label>
+      <input id="titulo" placeholder="Ex: Treino A - Peito e tríceps" required>
+
+      <label for="exercicios">Exercícios</label>
+      <textarea id="exercicios" placeholder="Um por linha. Ex:&#10;Supino reto 4x10&#10;Crucifixo 3x12&#10;Tríceps corda 3x15" required></textarea>
+
+      <button type="submit" id="btn-salvar">Salvar treino</button>
+      <p id="mensagem"></p>
+    </form>
+  </div>
+
+  <div class="secao"><h3>Treinos que eu montei</h3><div id="meus-treinos">Carregando...</div></div>
+</div>
+<script src="../js/auth.js"></script>
+<script src="treino.js"></script>
+</body>
+</html>
