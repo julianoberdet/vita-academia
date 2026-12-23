@@ -15,7 +15,6 @@ from app.auth import fazer_login, verificar_token, criar_hash_senha, verificar_s
 from app.database import Base
 from app import models  
 
-Base.metadata.create_all(bind=engine)
 
 load_dotenv()
 
@@ -33,6 +32,7 @@ if not DATABASE_URL:
 # sem isso a primeira visita depois do sono dá erro.
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=280)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base.metadata.create_all(bind=engine)
 
 # Em produção, sem /docs: ninguém precisa do mapa das rotas
 app = FastAPI(
