@@ -15,18 +15,38 @@ from app.auth import fazer_login, verificar_token, criar_hash_senha, verificar_s
 
 load_dotenv()
 
+# Em produção (Railway) o cookie só viaja por HTTPS.
+# Local continua sem, pra não travar o teste no localhost.
+EM_PRODUCAO = os.getenv("AMBIENTE") == "producao"
+COOKIE_SEGURO = EM_PRODUCAO
+
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL não encontrada no .env!")
 
-engine = create_engine(DATABASE_URL)
+# pool_pre_ping: confere se a conexão ainda vive antes de usar.
+# No plano gratuito o banco dorme e mata as conexões abertas,
+# sem isso a primeira visita depois do sono dá erro.
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=280)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-app = FastAPI(title="GymControl - Vita")
+# Em produção, sem /docs: ninguém precisa do mapa das rotas
+app = FastAPI(
+    title="GymControl - Vita",
+    docs_url=None if EM_PRODUCAO else "/docs",
+    redoc_url=None if EM_PRODUCAO else "/redoc",
+    openapi_url=None if EM_PRODUCAO else "/openapi.json",
+)
 
+# Local: localhost. Produção: vem da variável ORIGENS_PERMITIDAS,
+# separada por vírgula, ex: https://gymcontrol.up.railway.app
+origens = os.getenv(
+    "ORIGENS_PERMITIDAS",
+    "http://localhost:8000,http://127.0.0.1:8000",
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
+    allow_origins=[o.strip() for o in origens.split(",") if o.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -335,12 +355,12 @@ def login(dados: LoginRequest, response: Response, db: Session = Depends(get_db)
         raise HTTPException(status_code=401, detail="Email ou senha inválidos")
     # Tira o token da resposta: ele só vai no cookie, nunca no corpo,
     # senão o JavaScript consegue ler ele na hora do login.
-    # secure=True entra quando tiver HTTPS na hospedagem.
     token = resultado.pop("token")
     response.set_cookie(
         key="gymcontrol_token",
         value=token,
         httponly=True,
+        secure=COOKIE_SEGURO,
         samesite="lax",
         max_age=30 * 60,
         path="/",
@@ -349,7 +369,13 @@ def login(dados: LoginRequest, response: Response, db: Session = Depends(get_db)
 
 @app.post("/logout")
 def logout(response: Response):
-    response.delete_cookie(key="gymcontrol_token", path="/")
+    response.delete_cookie(
+        key="gymcontrol_token",
+        path="/",
+        httponly=True,
+        secure=COOKIE_SEGURO,
+        samesite="lax",
+    )
     return {"ok": True}
 
 @app.get("/aluno/inicio")
