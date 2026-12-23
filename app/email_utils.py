@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-def enviar_codigo(destinatario, codigo):
+def enviar_codigo(destinatario, codigo, validade="10 minutos"):
     remetente = os.getenv("EMAIL_REMETENTE")
     senha = os.getenv("EMAIL_SENHA_APP")
 
@@ -16,9 +16,9 @@ def enviar_codigo(destinatario, codigo):
     msg.set_content(
         f"Olá!\n\n"
         f"Seu código de verificação é: {codigo}\n\n"
-        f"Ele expira em 10 minutos. Se você não solicitou, ignore este e-mail."
+        f"Ele expira em {validade}. Se você não solicitou, ignore este e-mail."
     )
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
         smtp.login(remetente, senha)
         smtp.send_message(msg)

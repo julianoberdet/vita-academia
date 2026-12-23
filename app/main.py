@@ -15,7 +15,6 @@ from app.auth import fazer_login, verificar_token, criar_hash_senha, verificar_s
 from app.database import Base
 from app import models  
 
-
 load_dotenv()
 
 # Em produção (Railway) o cookie só viaja por HTTPS.
@@ -114,11 +113,12 @@ def criar_aluno(aluno: AlunoCreate, db: Session = Depends(get_db), usuario_logad
         acesso = _gerar_codigo_acesso(db, aluno_id, aluno.nome, aluno.email)
 
     db.commit()
+    # Código vai direto pro e-mail do aluno, o admin nunca vê ele
+    if acesso:
+        acesso = _enviar_codigo_por_email(acesso)
     return {
         "mensagem": "Aluno criado com sucesso!",
         "id": aluno_id,
-        # TEMPORÁRIO: enquanto não tem envio de e-mail, o código volta aqui.
-        # Quando o e-mail entrar, isso some e o admin nunca vê o código.
         "acesso": acesso,
     }
 
@@ -494,6 +494,21 @@ def _gerar_codigo_acesso(db: Session, pessoa_id: int, nome: str, email: str, tip
         "valido_ate": expira.strftime("%d/%m/%Y %H:%M"),
     }
 
+def _enviar_codigo_por_email(acesso):
+    """Manda o código pro e-mail da pessoa e devolve só o resumo pro admin.
+    O código em si nunca volta na resposta."""
+    enviado = True
+    try:
+        enviar_codigo(acesso["email"], acesso["codigo"], validade="3 dias")
+    except Exception as e:
+        print("Erro ao enviar código de acesso:", e)
+        enviado = False
+    return {
+        "email": acesso["email"],
+        "valido_ate": acesso["valido_ate"],
+        "email_enviado": enviado,
+    }
+
 @app.post("/alunos/{aluno_id}/gerar-acesso")
 def gerar_acesso(aluno_id: int, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
     aluno = db.execute(text(
@@ -506,7 +521,7 @@ def gerar_acesso(aluno_id: int, db: Session = Depends(get_db), usuario_logado: s
 
     acesso = _gerar_codigo_acesso(db, aluno_id, aluno["nome"], aluno["email"].strip().lower())
     db.commit()
-    return acesso
+    return _enviar_codigo_por_email(acesso)
 
 @app.post("/primeiro-acesso")
 def primeiro_acesso(dados: PrimeiroAcessoRequest, db: Session = Depends(get_db)):
@@ -659,6 +674,8 @@ def criar_professor(professor: ProfessorCreate, db: Session = Depends(get_db), u
         acesso = _gerar_codigo_acesso(db, professor_id, professor.nome, professor.email, tipo="professor")
 
     db.commit()
+    if acesso:
+        acesso = _enviar_codigo_por_email(acesso)
     return {"mensagem": "Professor criado com sucesso!", "id": professor_id, "acesso": acesso}
 
 @app.put("/professores/{professor_id}")
@@ -700,7 +717,7 @@ def gerar_acesso_professor(professor_id: int, db: Session = Depends(get_db), usu
 
     acesso = _gerar_codigo_acesso(db, professor_id, professor["nome"], professor["email"].strip().lower(), tipo="professor")
     db.commit()
-    return acesso
+    return _enviar_codigo_por_email(acesso)
 
 # === TRAVA DO PROFESSOR ===
 def exigir_professor(db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):

@@ -95,6 +95,7 @@ function renderizar(lista){
       <td><span class="badge ${a.plano_id ? 'badge-ativo' : 'badge-sem'}">${esc(a.status || (a.plano_id ? 'Ativo' : 'Sem plano'))}</span></td>
       <td>
         <button class="btn-editar" onclick="editarAluno(${a.id})">✏️ Editar</button>
+        <button class="btn-editar" onclick="gerarAcessoAluno(${a.id})">📧 Acesso</button>
         <button class="btn-excluir" onclick="excluirAluno(${a.id})" style="background:#ff4444; color:white; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; margin-left:5px"> Excluir</button>
       </td>
     </tr>
@@ -132,12 +133,26 @@ async function salvarAluno(){
     document.getElementById('msg-form').innerText = resposta.detail || 'Erro ao salvar. Tente de novo.';
     return;
   }
-  // Aluno novo com e-mail: o código de acesso volta aqui
+  // Aluno novo com e-mail: o código foi direto pro e-mail dele
   if(resposta.acesso){
-    alert(`Acesso do aluno:\nE-mail: ${resposta.acesso.email}\nCódigo: ${resposta.acesso.codigo}\nVálido até: ${resposta.acesso.valido_ate}`);
+    alert(resposta.acesso.email_enviado
+      ? `Aluno criado!\nO código de acesso foi enviado para ${resposta.acesso.email}\nVálido até: ${resposta.acesso.valido_ate}`
+      : `Aluno criado, mas o e-mail NÃO foi enviado para ${resposta.acesso.email}.\nConfere o e-mail e usa o botão 📧 Acesso pra tentar de novo.`);
   }
   fecharForm();
   carregar();
+}
+
+async function gerarAcessoAluno(id){
+  let a = todosAlunos.find(x => x.id === id);
+  if(!a || !a.email){ alert('Esse aluno não tem e-mail cadastrado. Edita ele e cadastra o e-mail antes.'); return; }
+  if(!confirm(`Enviar um código de acesso novo para ${a.email}? O código e a senha atuais dele param de funcionar.`)) return;
+  let r = await fetch(`${API_BASE}/alunos/${id}/gerar-acesso`, { method: 'POST', headers: headersAuth() });
+  let resposta = await r.json().catch(() => ({}));
+  if(!r.ok){ alert(resposta.detail || 'Não consegui gerar o acesso.'); return; }
+  alert(resposta.email_enviado
+    ? `Código enviado para ${resposta.email}\nVálido até: ${resposta.valido_ate}`
+    : `O e-mail NÃO foi enviado para ${resposta.email}. Confere o e-mail e tenta de novo.`);
 }
 
 async function excluirAluno(id){

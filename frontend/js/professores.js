@@ -59,8 +59,9 @@ function filtrar(){
 
 function mostrarAcesso(acesso, nome){
   if(!acesso) return;
-  document.getElementById('msg-acesso').innerText =
-    `Acesso de ${nome}:\nE-mail: ${acesso.email}\nCódigo: ${acesso.codigo}\nVálido até: ${acesso.valido_ate}\nAnota agora, esse código não aparece de novo.`;
+  document.getElementById('msg-acesso').innerText = acesso.email_enviado
+    ? `Acesso de ${nome}:\nCódigo enviado para ${acesso.email}\nVálido até: ${acesso.valido_ate}`
+    : `Acesso de ${nome}:\nO e-mail NÃO foi enviado para ${acesso.email}. Confere o e-mail e gera o acesso de novo.`;
 }
 
 async function salvarProfessor(){
