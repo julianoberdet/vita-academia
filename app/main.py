@@ -12,6 +12,10 @@ from app.email_utils import enviar_codigo
 from pydantic import BaseModel
 from app.vita import responder_vita
 from app.auth import fazer_login, verificar_token, criar_hash_senha, verificar_senha
+from app.database import Base
+from app import models  
+
+Base.metadata.create_all(bind=engine)
 
 load_dotenv()
 
