@@ -1,6 +1,7 @@
 import os
 import secrets
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from dotenv import load_dotenv
 from fastapi import FastAPI, Depends, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -71,6 +72,26 @@ def exigir_admin(db: Session = Depends(get_db), usuario_logado: str = Depends(ve
 
     if not usuario or usuario["tipo"] != "admin" or not usuario["ativo"]:
         raise HTTPException(status_code=403, detail="Acesso só para administradores")
+
+    return usuario
+
+# === TRAVA DE QUEM TÁ LOGADO (admin, aluno ou professor) ===
+# Usada na Vita: ela separa a resposta pelo tipo de quem perguntou.
+# O tipo vem do BANCO, nunca do que o frontend mandar.
+def exigir_logado(db: Session = Depends(get_db), usuario_logado: str = Depends(verificar_token)):
+    usuario = db.execute(text(
+        "SELECT * FROM usuarios WHERE email = :email"
+    ), {"email": usuario_logado}).mappings().first()
+
+    if not usuario or not usuario["ativo"] or usuario["primeiro_acesso"]:
+        raise HTTPException(status_code=403, detail="Acesso negado")
+
+    if usuario["tipo"] == "aluno" and not usuario["aluno_id"]:
+        raise HTTPException(status_code=403, detail="Acesso negado")
+    if usuario["tipo"] == "professor" and not usuario["professor_id"]:
+        raise HTTPException(status_code=403, detail="Acesso negado")
+    if usuario["tipo"] not in ("admin", "aluno", "professor"):
+        raise HTTPException(status_code=403, detail="Acesso negado")
 
     return usuario
 
@@ -348,8 +369,10 @@ class VitaPergunta(BaseModel):
     pergunta: str
 
 @app.post("/vita")
-def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db), usuario_logado: str = Depends(exigir_admin)):
-    resposta = responder_vita(dados.pergunta, db)
+def perguntar_vita(dados: VitaPergunta, db: Session = Depends(get_db), usuario=Depends(exigir_logado)):
+    # usuario vem do banco (tipo, aluno_id, professor_id).
+    # SimpleNamespace transforma o dict em objeto pra Vita ler usuario.tipo etc.
+    resposta = responder_vita(dados.pergunta, db, SimpleNamespace(**dict(usuario)))
     return {"resposta": resposta}
 
 @app.post("/login")
