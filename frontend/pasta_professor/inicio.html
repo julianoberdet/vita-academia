@@ -23,7 +23,20 @@
   <div class="secao"><h3>Meus Alunos</h3><div id="meus-alunos">Carregando...</div></div>
   <div class="secao"><h3>Treinos Recentes</h3><div id="treinos-recentes">Carregando...</div></div>
 </div>
+
+<button id="vita-botao" onclick="abrirVita()">💬</button>
+
+<div id="vita-box">
+  <div class="vita-header">
+    <img src="../vita.jpeg" class="vita-avatar" alt="Vita">
+    <div><b class="vita-nome">Vita</b><br><small class="vita-status">● Online</small></div>
+  </div>
+  <div id="vita-mensagens"></div>
+  <input id="vita-input" class="vita-input" placeholder="Pergunte algo...">
+  <button onclick="enviarVita()" class="vita-btn-enviar">Enviar</button>
+</div>
 <script src="../js/auth.js"></script>
 <script src="inicio.js"></script>
+<script src="../js/vita.js"></script>
 </body>
 </html>

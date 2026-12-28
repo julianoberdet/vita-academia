@@ -1,8 +1,3 @@
-// Sem API_BASE: endereço relativo funciona no teu computador
-// e continua funcionando quando hospedar, sem trocar nada.
-// O sair() repetido saiu daqui, quem cuida disso é o auth.js,
-// que chama o /logout pra apagar o cookie.
-
 function dataBR(d){
   return d ? d.split('T')[0].split('-').reverse().join('/') : '-';
 }
